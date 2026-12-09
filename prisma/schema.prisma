@@ -1,0 +1,166 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Users ───────────────────────────────────────────────────
+model User {
+  id            String    @id @default(cuid())
+  username      String    @unique
+  displayName   String
+  email         String    @unique
+  passwordHash  String
+  avatar        String?
+  bio           String?
+  coverImage    String?
+  verified      Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  zoops         Zoop[]
+  cards         Card[]
+  likes         Like[]
+  bookmarks     Bookmark[]
+  followers     Follow[]   @relation("following")
+  following     Follow[]   @relation("follower")
+  notifications Notification[] @relation("recipient")
+  sentNotifs    Notification[] @relation("actor")
+
+  @@map("users")
+}
+
+// ─── Zoops (the core content unit) ───────────────────────────
+model Zoop {
+  id          String    @id @default(cuid())
+  content     String
+  media       String[]  // URLs to attached images/videos
+  authorId    String
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  // Card-rail settings
+  cardType    CardType  @default(OPEN)   // controls who can reply
+
+  // Engagement stats (denormalized for feed performance)
+  cardCount   Int       @default(0)
+  likeCount   Int       @default(0)
+  rezoopCount Int       @default(0)
+  viewCount   Int       @default(0)
+
+  // Re-zoop support
+  isRezoop    Boolean   @default(false)
+  originalId  String?
+  original    Zoop?     @relation("rezoops", fields: [originalId], references: [id], onDelete: SetNull)
+  rezoops     Zoop[]    @relation("rezoops")
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  cards       Card[]
+  likes       Like[]
+  bookmarks   Bookmark[]
+
+  @@index([authorId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@map("zoops")
+}
+
+enum CardType {
+  OPEN      // Anyone can reply
+  CLOSED    // Only approved / mentioned users can reply
+  DIRECT    // Private thread between zoop author and one user
+  CIRCLE    // Only followers can reply
+}
+
+// ─── Cards (replies in the card-rail) ────────────────────────
+model Card {
+  id          String   @id @default(cuid())
+  content     String
+  media       String[]
+
+  zoopId      String
+  zoop        Zoop     @relation(fields: [zoopId], references: [id], onDelete: Cascade)
+
+  authorId    String
+  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  // Threading within the card-rail
+  parentId    String?
+  parent      Card?    @relation("cardThread", fields: [parentId], references: [id], onDelete: SetNull)
+  replies     Card[]   @relation("cardThread")
+
+  likeCount   Int      @default(0)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([zoopId, createdAt])
+  @@index([authorId])
+  @@map("cards")
+}
+
+// ─── Engagement ──────────────────────────────────────────────
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  zoopId    String
+  zoop      Zoop     @relation(fields: [zoopId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, zoopId])
+  @@map("likes")
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  zoopId    String
+  zoop      Zoop     @relation(fields: [zoopId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, zoopId])
+  @@map("bookmarks")
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  follower    User     @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followingId String
+  following   User     @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@unique([followerId, followingId])
+  @@map("follows")
+}
+
+// ─── Notifications ───────────────────────────────────────────
+model Notification {
+  id          String           @id @default(cuid())
+  type        NotificationType
+  recipientId String
+  recipient   User             @relation("recipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actorId     String
+  actor       User             @relation("actor", fields: [actorId], references: [id], onDelete: Cascade)
+  zoopId      String?
+  read        Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  @@index([recipientId, read, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+enum NotificationType {
+  LIKE
+  CARD        // someone replied
+  FOLLOW
+  REZOOP
+  MENTION
+}

@@ -1,0 +1,139 @@
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+// GET /api/cards?zoopId=xxx — fetch card-rail for a zoop
+export async function GET(req: Request) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const zoopId = searchParams.get("zoopId");
+
+    if (!zoopId) {
+      return NextResponse.json({ error: "zoopId is required" }, { status: 400 });
+    }
+
+    const cards = await prisma.card.findMany({
+      where: { zoopId, parentId: null }, // top-level cards only
+      orderBy: { createdAt: "asc" },
+      include: {
+        author: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+            avatar: true,
+            bio: true,
+            verified: true,
+          },
+        },
+        replies: {
+          orderBy: { createdAt: "asc" },
+          take: 3,
+          include: {
+            author: {
+              select: {
+                id: true,
+                username: true,
+                displayName: true,
+                avatar: true,
+                bio: true,
+                verified: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return NextResponse.json({ cards });
+  } catch (error) {
+    console.error("Cards error:", error);
+    return NextResponse.json({ error: "Failed to fetch cards" }, { status: 500 });
+  }
+}
+
+// POST /api/cards — post a card to a zoop's card-rail
+export async function POST(req: Request) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { zoopId, content, parentId } = await req.json();
+
+    if (!zoopId || !content?.trim()) {
+      return NextResponse.json({ error: "zoopId and content are required" }, { status: 400 });
+    }
+
+    // Check the zoop exists and get its card type
+    const zoop = await prisma.zoop.findUnique({
+      where: { id: zoopId },
+      select: { id: true, cardType: true, authorId: true },
+    });
+
+    if (!zoop) {
+      return NextResponse.json({ error: "Zoop not found" }, { status: 404 });
+    }
+
+    // Enforce card type rules
+    if (zoop.cardType === "CLOSED" && zoop.authorId !== session.user.id) {
+      // In a full implementation, check an approval list
+      return NextResponse.json(
+        { error: "This zoop has a closed card-rail. The author must approve you." },
+        { status: 403 }
+      );
+    }
+
+    if (zoop.cardType === "CIRCLE") {
+      // Check if user follows the zoop author
+      const isFollowing = await prisma.follow.findUnique({
+        where: {
+          followerId_followingId: {
+            followerId: session.user.id,
+            followingId: zoop.authorId,
+          },
+        },
+      });
+      if (!isFollowing && zoop.authorId !== session.user.id) {
+        return NextResponse.json(
+          { error: "Only followers can reply to this zoop" },
+          { status: 403 }
+        );
+      }
+    }
+
+    const card = await prisma.card.create({
+      data: {
+        content: content.trim(),
+        zoopId,
+        authorId: session.user.id,
+        parentId: parentId || null,
+        media: [],
+      },
+      include: {
+        author: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+            avatar: true,
+            bio: true,
+            verified: true,
+          },
+        },
+      },
+    });
+
+    // Update card count on the zoop
+    await prisma.zoop.update({
+      where: { id: zoopId },
+      data: { cardCount: { increment: 1 } },
+    });
+
+    return NextResponse.json(card, { status: 201 });
+  } catch (error) {
+    console.error("Create card error:", error);
+    return NextResponse.json({ error: "Failed to create card" }, { status: 500 });
+  }
+}

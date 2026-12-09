@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# zoopcard
 
-## Getting Started
+A social platform built on Next.js 16 (App Router, Turbopack, Cache Components),
+Postgres via Prisma, Auth.js v5, and MinIO + imgproxy for media.
 
-First, run the development server:
+## Setup
 
 ```bash
+npm install
+cp .env.example .env     # then fill in the values
+npm run prisma -- generate
+npm run prisma -- migrate dev
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Scripts
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Dev server on :3000 |
+| `npm run build` | Production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | ESLint |
+| `npm run prisma -- <args>` | Prisma CLI, e.g. `npm run prisma -- studio` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The scripts invoke binaries through `node node_modules/...` rather than the
+`.bin` shims. A path containing `&` breaks the generated `.cmd` shims on
+Windows, because `&` is a command separator in `cmd.exe` and the shim does not
+quote the expanded path. `npx` is affected by the same bug and is not used here.
 
-## Learn More
+## Architecture notes
 
-To learn more about Next.js, take a look at the following resources:
+**Media uploads** go browser → MinIO directly. `POST /api/uploads` returns a
+short-lived presigned `PUT`; the server never buffers file bytes. `PATCH`
+confirms the object landed before its key may be attached to a zoop, and
+`DELETE` reclaims an abandoned one.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Storage keys are server-generated as `<kind>/<userId>/<yyyy>/<mm>/<uuid>.<ext>`,
+so a client can neither choose where an object lands nor reference another
+user's object. The file extension is derived from the MIME type, never from the
+filename, and the accepted-type allowlist is deliberately narrow (`image/svg+xml`
+is excluded as scriptable).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**`Zoop.media` stores object keys, not URLs.** Delivery URLs are derived
+server-side per request, so the storage host, imgproxy settings, or signing keys
+can change without a data backfill.
 
-## Deploy on Vercel
+**Images are served through imgproxy; videos are not** (imgproxy does not
+transcode video), so videos get a presigned GET. See `IMGPROXY_SOURCE_MODE` in
+`.env.example` for how imgproxy reaches a private bucket.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Relative timestamps are computed after mount.** Cache Components prerenders
+Client Components into the static shell, so reading `Date.now()` during render
+is rejected. `ZoopCard` renders a deterministic UTC date first, then swaps in
+the relative label — see `blocking-prerender-current-time-client` in the Next
+docs.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deployment
+
+`NEXTAUTH_URL` must exactly match the real origin. Unlike `next dev`,
+`next start` enforces host matching and otherwise fails every auth request with
+`UntrustedHost`.
+
+Set `IMGPROXY_KEY` and `IMGPROXY_SALT`. Without them, URLs use `/insecure/`,
+which lets anyone use your imgproxy to fetch arbitrary URLs.
