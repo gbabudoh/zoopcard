@@ -1,9 +1,22 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { generateVerificationToken } from "@/lib/tokens";
+import { sendVerificationEmail } from "@/lib/mailer";
 
 export async function POST(req: Request) {
   try {
+    const config = await prisma.algorithmConfig.findUnique({
+      where: { id: "default" },
+      select: { allowRegistration: true },
+    });
+    if (config && !config.allowRegistration) {
+      return NextResponse.json(
+        { error: "New registrations are temporarily paused." },
+        { status: 403 }
+      );
+    }
+
     const { email, password, username, displayName } = await req.json();
 
     if (!email || !password || !username || !displayName) {
@@ -13,40 +26,85 @@ export async function POST(req: Request) {
       );
     }
 
-    if (password.length < 8) {
+    if (String(password).length < 8) {
       return NextResponse.json(
         { error: "Password must be at least 8 characters" },
         { status: 400 }
       );
     }
 
-    // Check if user already exists
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanUsername = String(username)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_]/g, "");
+
+    if (!cleanUsername) {
+      return NextResponse.json({ error: "Invalid username" }, { status: 400 });
+    }
+
     const existingUser = await prisma.user.findFirst({
       where: {
-        OR: [{ email }, { username }],
+        OR: [{ email: cleanEmail }, { username: cleanUsername }],
       },
     });
 
     if (existingUser) {
       return NextResponse.json(
-        { error: existingUser.email === email ? "Email already in use" : "Username already taken" },
+        {
+          error:
+            existingUser.email === cleanEmail
+              ? "Email already in use"
+              : "Username already taken",
+        },
         { status: 409 }
       );
     }
 
-    const passwordHash = await bcrypt.hash(password, 12);
+    const passwordHash = await bcrypt.hash(String(password), 12);
 
     const user = await prisma.user.create({
       data: {
-        email,
-        username: username.toLowerCase().replace(/[^a-z0-9_]/g, ""),
-        displayName,
+        email: cleanEmail,
+        username: cleanUsername,
+        displayName: String(displayName).trim(),
         passwordHash,
+        emailVerified: null,
       },
     });
 
+    const { raw, hash } = generateVerificationToken();
+    await prisma.emailVerificationToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: hash,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      },
+    });
+
+    const origin = new URL(req.url).origin;
+    const verifyUrl = `${origin}/verify-email?token=${encodeURIComponent(raw)}`;
+
+    let emailSent = true;
+    try {
+      await sendVerificationEmail({
+        to: user.email,
+        displayName: user.displayName,
+        verifyUrl,
+      });
+    } catch (mailError) {
+      emailSent = false;
+      console.error("Verification email send failed:", mailError);
+    }
+
     return NextResponse.json(
-      { id: user.id, username: user.username, displayName: user.displayName },
+      {
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        displayName: user.displayName,
+        emailSent,
+      },
       { status: 201 }
     );
   } catch (error) {

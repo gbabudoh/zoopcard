@@ -4,15 +4,29 @@ import { prisma } from "@/lib/prisma";
 import { mediaUrls } from "@/lib/imgproxy";
 import { isOwnedKey } from "@/lib/s3";
 
-// GET /api/zoops — fetch feed
+// GET /api/zoops — fetch live feed
 export async function GET(req: Request) {
   try {
+    const session = await auth();
+    const currentUserId = (session?.user as { id?: string } | undefined)?.id ?? null;
+
     const { searchParams } = new URL(req.url);
     const cursor = searchParams.get("cursor");
+    const tab = searchParams.get("tab");
     const limit = Math.min(Number(searchParams.get("limit")) || 20, 50);
+
+    let followingIds: string[] | undefined;
+    if (tab === "following" && currentUserId) {
+      const follows = await prisma.follow.findMany({
+        where: { followerId: currentUserId },
+        select: { followingId: true },
+      });
+      followingIds = [currentUserId, ...follows.map((f) => f.followingId)];
+    }
 
     const zoops = await prisma.zoop.findMany({
       take: limit + 1,
+      where: followingIds ? { authorId: { in: followingIds } } : undefined,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       orderBy: { createdAt: "desc" },
       include: {
@@ -26,6 +40,12 @@ export async function GET(req: Request) {
             verified: true,
           },
         },
+        ...(currentUserId
+          ? {
+              likes: { where: { userId: currentUserId }, select: { id: true } },
+              bookmarks: { where: { userId: currentUserId }, select: { id: true } },
+            }
+          : {}),
       },
     });
 
@@ -36,10 +56,28 @@ export async function GET(req: Request) {
     // `media` holds object keys; imgproxy URLs are derived here so signing
     // stays on the server and the delivery host can change without a backfill.
     const items = await Promise.all(
-      page.map(async (zoop) => ({
-        ...zoop,
-        mediaUrls: await mediaUrls(zoop.media),
-      }))
+      page.map(async (zoop) => {
+        const z = zoop as typeof zoop & {
+          likes?: { id: string }[];
+          bookmarks?: { id: string }[];
+        };
+        return {
+          id: z.id,
+          content: z.content,
+          media: z.media,
+          mediaUrls: await mediaUrls(z.media),
+          author: z.author,
+          cardType: z.cardType,
+          cardCount: z.cardCount,
+          likeCount: z.likeCount,
+          rezoopCount: z.rezoopCount,
+          viewCount: z.viewCount,
+          isRezoop: z.isRezoop,
+          createdAt: z.createdAt,
+          liked: (z.likes?.length ?? 0) > 0,
+          bookmarked: (z.bookmarks?.length ?? 0) > 0,
+        };
+      })
     );
 
     return NextResponse.json({ items, nextCursor });

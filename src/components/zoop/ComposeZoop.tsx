@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImageIcon, Smile, Globe, Lock, Users, ChevronDown, X, AlertCircle, Loader2 } from "lucide-react";
 import type { CardType } from "@/types";
 import { ACCEPT_ATTRIBUTE, MAX_ATTACHMENTS } from "@/lib/media-constraints";
 import { useMediaUploads } from "@/lib/useMediaUploads";
+import EmojiPicker from "@/components/zoop/EmojiPicker";
 
 const cardTypeOptions: { value: CardType; label: string; icon: typeof Globe; desc: string }[] = [
   { value: "OPEN", label: "Open Card", icon: Globe, desc: "Anyone can reply" },
@@ -12,15 +13,60 @@ const cardTypeOptions: { value: CardType; label: string; icon: typeof Globe; des
   { value: "CLOSED", label: "Closed Card", icon: Lock, desc: "You approve replies" },
 ];
 
-export default function ComposeZoop({ onPosted }: { onPosted?: () => void }) {
+export default function ComposeZoop({
+  onPosted,
+  userInitial,
+}: {
+  onPosted?: () => void;
+  userInitial?: string;
+}) {
   const [content, setContent] = useState("");
   const [cardType, setCardType] = useState<CardType>("OPEN");
   const [showCardTypes, setShowCardTypes] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [resolvedInitial, setResolvedInitial] = useState(userInitial || "");
+
+  useEffect(() => {
+    if (userInitial) return;
+    let cancelled = false;
+    fetch("/api/profile")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const name = data?.profile?.displayName;
+        if (!cancelled && typeof name === "string" && name.trim()) {
+          setResolvedInitial(name.trim().charAt(0).toUpperCase());
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [userInitial]);
+
+  const avatarInitial = userInitial || resolvedInitial || "U";
 
   const fileInput = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const media = useMediaUploads();
+
+  function handleInsertEmoji(emoji: string) {
+    const el = textareaRef.current;
+    if (!el) {
+      setContent((prev) => (prev + emoji).slice(0, charLimit));
+      return;
+    }
+    const start = el.selectionStart ?? content.length;
+    const end = el.selectionEnd ?? content.length;
+    const next = (content.slice(0, start) + emoji + content.slice(end)).slice(0, charLimit);
+    setContent(next);
+    const cursorPos = Math.min(start + emoji.length, charLimit);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(cursorPos, cursorPos);
+    });
+  }
 
   const selectedType = cardTypeOptions.find((o) => o.value === cardType)!;
   const charLimit = 500;
@@ -67,10 +113,11 @@ export default function ComposeZoop({ onPosted }: { onPosted?: () => void }) {
     <div className="bg-card border border-border rounded-2xl p-4">
       <div className="flex gap-3">
         <div className="w-11 h-11 rounded-full bg-cta-dark text-cta-dark-text flex-shrink-0 flex items-center justify-center font-bold text-sm">
-          Z
+          {avatarInitial}
         </div>
         <div className="flex-1 min-w-0">
           <textarea
+            ref={textareaRef}
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="What's on your mind? Create a zoop..."
@@ -189,9 +236,30 @@ export default function ComposeZoop({ onPosted }: { onPosted?: () => void }) {
               >
                 <ImageIcon className="w-4.5 h-4.5" />
               </button>
-              <button type="button" aria-label="Add emoji" className="p-2 rounded-lg text-muted hover:text-accent hover:bg-accent-tint transition-colors cursor-pointer">
-                <Smile className="w-4.5 h-4.5" />
-              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEmojiPicker((prev) => !prev);
+                    setShowCardTypes(false);
+                  }}
+                  aria-label="Add emoji"
+                  aria-expanded={showEmojiPicker}
+                  className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                    showEmojiPicker
+                      ? "text-accent bg-accent-tint"
+                      : "text-muted hover:text-accent hover:bg-accent-tint"
+                  }`}
+                >
+                  <Smile className="w-4.5 h-4.5" />
+                </button>
+                {showEmojiPicker && (
+                  <EmojiPicker
+                    onSelect={handleInsertEmoji}
+                    onClose={() => setShowEmojiPicker(false)}
+                  />
+                )}
+              </div>
 
               {/* Card type selector */}
               <div className="relative">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Sun, Moon, Monitor } from "lucide-react";
+import { Sun, Moon, Contrast } from "lucide-react";
 
 type ThemeMode = "light" | "dark" | "system";
 
@@ -11,7 +11,7 @@ const THEME_EVENT = "zoopcard-theme-change";
 const options: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "Auto", icon: Monitor },
+  { value: "system", label: "Auto", icon: Contrast },
 ];
 
 function readTheme(): ThemeMode {
@@ -25,6 +25,14 @@ function readTheme(): ThemeMode {
     // Ignore storage access failures (e.g. restricted browsing contexts).
   }
   return "system";
+}
+
+function readEffectiveDark(): boolean {
+  if (typeof window === "undefined") return false;
+  const mode = readTheme();
+  if (mode === "dark") return true;
+  if (mode === "light") return false;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
 function applyTheme(mode: ThemeMode) {
@@ -42,11 +50,14 @@ function applyTheme(mode: ThemeMode) {
 }
 
 function subscribe(callback: () => void) {
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
   window.addEventListener(THEME_EVENT, callback);
   window.addEventListener("storage", callback);
+  media.addEventListener("change", callback);
   return () => {
     window.removeEventListener(THEME_EVENT, callback);
     window.removeEventListener("storage", callback);
+    media.removeEventListener("change", callback);
   };
 }
 
@@ -56,21 +67,21 @@ export default function ThemeToggle({
   variant?: "segmented" | "compact";
 }) {
   const mode = useSyncExternalStore(subscribe, readTheme, () => "system");
+  const isDark = useSyncExternalStore(subscribe, readEffectiveDark, () => false);
 
   if (variant === "compact") {
-    const currentIndex = options.findIndex((o) => o.value === mode);
-    const next = options[(currentIndex + 1) % options.length];
-    const CurrentIcon = options[currentIndex]?.icon ?? Monitor;
+    const nextMode: ThemeMode = isDark ? "light" : "dark";
+    const Icon = isDark ? Sun : Moon;
 
     return (
       <button
         type="button"
-        onClick={() => applyTheme(next.value)}
-        aria-label={`Theme: ${mode}. Switch to ${next.label}`}
-        title={`Theme: ${mode} (tap for ${next.label})`}
-        className="p-2 rounded-xl bg-subtle border border-border text-text-primary hover:border-text-muted/50 transition-colors cursor-pointer"
+        onClick={() => applyTheme(nextMode)}
+        aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+        title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+        className="p-2 rounded-full bg-subtle border border-border text-text-primary hover:border-text-muted/50 transition-colors cursor-pointer"
       >
-        <CurrentIcon className="w-4 h-4" />
+        <Icon className="w-4 h-4" />
       </button>
     );
   }

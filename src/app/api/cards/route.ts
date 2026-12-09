@@ -78,11 +78,56 @@ export async function POST(req: Request) {
 
     // Enforce card type rules
     if (zoop.cardType === "CLOSED" && zoop.authorId !== session.user.id) {
-      // In a full implementation, check an approval list
-      return NextResponse.json(
-        { error: "This zoop has a closed card-rail. The author must approve you." },
-        { status: 403 }
-      );
+      const approval = await prisma.cardApproval.findUnique({
+        where: {
+          zoopId_userId: { zoopId, userId: session.user.id },
+        },
+      });
+
+      if (!approval) {
+        await prisma.cardApproval.create({
+          data: {
+            zoopId,
+            userId: session.user.id,
+            status: "PENDING",
+            message: content.trim(),
+          },
+        });
+
+        await prisma.notification.create({
+          data: {
+            type: "CARD",
+            recipientId: zoop.authorId,
+            actorId: session.user.id,
+            zoopId,
+          },
+        });
+
+        return NextResponse.json(
+          {
+            pendingApproval: true,
+            message: "Request sent to the author for approval.",
+          },
+          { status: 202 }
+        );
+      }
+
+      if (approval.status === "PENDING") {
+        return NextResponse.json(
+          {
+            pendingApproval: true,
+            message: "Your request is awaiting author approval.",
+          },
+          { status: 202 }
+        );
+      }
+
+      if (approval.status === "DECLINED") {
+        return NextResponse.json(
+          { error: "The author declined card access on this closed thread." },
+          { status: 403 }
+        );
+      }
     }
 
     if (zoop.cardType === "CIRCLE") {

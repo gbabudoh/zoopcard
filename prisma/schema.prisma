@@ -13,13 +13,17 @@ model User {
   username      String    @unique
   displayName   String
   email         String    @unique
-  passwordHash  String
+  passwordHash  String?
   avatar        String?
   bio           String?
   coverImage    String?
-  verified      Boolean   @default(false)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  verified      Boolean       @default(false)
+  role          UserRole      @default(USER)
+  status        AccountStatus @default(ACTIVE)
+  permissions   String[]      @default([])
+  emailVerified DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   // Relations
   zoops         Zoop[]
@@ -30,8 +34,24 @@ model User {
   following     Follow[]   @relation("follower")
   notifications Notification[] @relation("recipient")
   sentNotifs    Notification[] @relation("actor")
+  cardApprovals          CardApproval[]
+  auditLogs              AuditLog[]               @relation("auditActor")
+  verificationTokens     EmailVerificationToken[]
+  loginOtps              LoginOtp[]
+  accounts               Account[]
 
   @@map("users")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
 }
 
 // ─── Zoops (the core content unit) ───────────────────────────
@@ -64,6 +84,7 @@ model Zoop {
   cards       Card[]
   likes       Like[]
   bookmarks   Bookmark[]
+  approvals   CardApproval[]
 
   @@index([authorId, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
@@ -163,4 +184,105 @@ enum NotificationType {
   FOLLOW
   REZOOP
   MENTION
+}
+
+// ─── Closed-Card Approval Queue ──────────────────────────────
+model CardApproval {
+  id        String         @id @default(cuid())
+  zoopId    String
+  zoop      Zoop           @relation(fields: [zoopId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    ApprovalStatus @default(PENDING)
+  message   String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@unique([zoopId, userId])
+  @@index([zoopId, status])
+  @@map("card_approvals")
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+// ─── Enterprise Admin: Feed Algorithms & Audit Logs ──────────
+model AlgorithmConfig {
+  id                   String   @id @default("default")
+  likeWeight           Float    @default(1.0)
+  rezoopWeight         Float    @default(2.0)
+  cardWeight           Float    @default(3.0)
+  recencyHalfLifeHours Int      @default(12)
+  verifiedBoost        Float    @default(1.15)
+  allowRegistration    Boolean  @default(true)
+  maintenanceMode      Boolean  @default(false)
+  updatedById          String?
+  updatedAt            DateTime @updatedAt
+
+  @@map("algorithm_configs")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actor      User     @relation("auditActor", fields: [actorId], references: [id], onDelete: Cascade)
+  action     String
+  targetType String
+  targetId   String?
+  details    String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([actorId])
+  @@map("audit_logs")
+}
+
+// ─── Email Verification & Login OTP ──────────────────────────
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("email_verification_tokens")
+}
+
+model LoginOtp {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("login_otps")
+}
+
+// ─── OAuth Accounts (NextAuth) ───────────────────────────────
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
 }
