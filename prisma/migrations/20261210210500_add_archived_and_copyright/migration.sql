@@ -1,0 +1,5 @@
+-- AlterEnum
+ALTER TYPE "ViolationCategory" ADD VALUE IF NOT EXISTS 'COPYRIGHT';
+
+-- AlterTable
+ALTER TABLE "zoops" ADD COLUMN IF NOT EXISTS "archived" BOOLEAN NOT NULL DEFAULT false;
