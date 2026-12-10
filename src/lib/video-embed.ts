@@ -48,7 +48,7 @@ export function parseVideoLink(rawUrl: string): VideoEmbed | null {
     if (videoId && YOUTUBE_ID_RE.test(videoId)) {
       return {
         kind: "youtube",
-        embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
+        embedUrl: `https://www.youtube.com/embed/${videoId}`,
         originalUrl: trimmed,
         label: "YouTube",
       };
