@@ -5,7 +5,7 @@ import { mediaUrl, mediaUrls } from "@/lib/imgproxy";
 import { isOwnedKey } from "@/lib/s3";
 import { screenTextForViolations } from "@/lib/safety";
 import { analyzeTextWithLocalAi } from "@/lib/ai-capture";
-import { extractMetaFromHeaders, isIpBlocked, recordSecurityEvent } from "@/lib/security";
+import { extractMetaFromHeaders, isIpBlocked, recordSecurityEvent } from "@/lib/security.server";
 import { enforceSecurityRateLimit } from "@/lib/rate-limit";
 
 // GET /api/zoops — fetch live feed
@@ -193,9 +193,9 @@ export async function POST(req: Request) {
       },
     });
 
-    const mentionMatches = Array.from(content.matchAll(/@([a-zA-Z0-9_]+)/g)).map((m) =>
-      String(m[1]).toLowerCase()
-    );
+    const mentionMatches = Array.from(
+      content.matchAll(/@([a-zA-Z0-9_]+)/g) as Iterable<RegExpMatchArray>
+    ).map((m) => String(m[1]).toLowerCase());
     const uniqueMentions = Array.from(new Set(mentionMatches));
     if (uniqueMentions.length > 0) {
       const mentionedUsers = await prisma.user.findMany({

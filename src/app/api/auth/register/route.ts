@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { generateVerificationToken } from "@/lib/tokens";
 import { sendVerificationEmail } from "@/lib/mailer";
-import { extractMetaFromHeaders, isIpBlocked } from "@/lib/security";
+import { extractMetaFromHeaders, isIpBlocked } from "@/lib/security.server";
 import { enforceSecurityRateLimit } from "@/lib/rate-limit";
 import { detectAutomatedBot } from "@/lib/bot-guard";
 

@@ -13,14 +13,18 @@ export async function POST(req: Request) {
     }
 
     const meta = extractMetaFromHeaders(req.headers);
-    const hasGeo = meta.location && meta.location !== "Local / Unknown";
+    const locationLabel = `${meta.city}, ${meta.country}`;
+    const hasGeo =
+      meta.country !== "Unknown" &&
+      meta.country !== "Localhost" &&
+      meta.city !== "Local Dev";
 
     await prisma.user.update({
       where: { id: userId },
       data: {
         lastActiveAt: new Date(),
         ...(meta.ipAddress && meta.ipAddress !== "unknown" ? { lastLoginIp: meta.ipAddress } : {}),
-        ...(hasGeo ? { lastLoginLocation: meta.location } : {}),
+        ...(hasGeo ? { lastLoginLocation: locationLabel } : {}),
       },
     });
 

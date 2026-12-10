@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { mediaUrl } from "@/lib/imgproxy";
 import { screenTextForViolations } from "@/lib/safety";
-import { extractMetaFromHeaders, isIpBlocked } from "@/lib/security";
+import { extractMetaFromHeaders, isIpBlocked } from "@/lib/security.server";
 import { sendDirectMessageAlertEmail } from "@/lib/mailer";
 import { isUserOnline } from "@/lib/presence";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
@@ -90,19 +90,6 @@ export async function GET(
         select: { id: true },
       }),
     ]);
-
-    if (otherPart.user.email) {
-      const origin = req.headers.get("origin") || process.env.NEXTAUTH_URL || "http://localhost:3000";
-      void sendDirectMessageAlertEmail({
-        to: otherPart.user.email,
-        recipientName: otherPart.user.displayName,
-        senderName: myPart.user.displayName,
-        senderUsername: myPart.user.username,
-        preview: cleanContent,
-        conversationUrl: `${origin}/messages?c=${conversationId}`,
-        isRequest: false,
-      }).catch(() => {});
-    }
 
     return NextResponse.json({
       conversation: {

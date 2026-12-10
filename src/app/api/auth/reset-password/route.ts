@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { hashToken } from "@/lib/tokens";
-import { extractMetaFromHeaders, isIpBlocked, recordSecurityEvent } from "@/lib/security";
+import { extractMetaFromHeaders, isIpBlocked, recordSecurityEvent } from "@/lib/security.server";
 import { enforceSecurityRateLimit } from "@/lib/rate-limit";
 
 // POST /api/auth/reset-password — verify token, update password & revoke old sessions

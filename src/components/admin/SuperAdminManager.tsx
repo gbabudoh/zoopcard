@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { KeyRound, Plus, Loader2, Shield, Check, Ban, RotateCcw } from "lucide-react";
-import { ADMIN_PERMISSIONS } from "@/lib/admin-auth";
+import { ADMIN_PERMISSIONS } from "@/lib/admin-permissions";
 
 interface AdminAccount {
   id: string;

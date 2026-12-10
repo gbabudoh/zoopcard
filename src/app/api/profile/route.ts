@@ -196,12 +196,14 @@ export async function PATCH(req: Request) {
         ? dmPolicy
         : undefined;
 
+    const actorId: string = userId;
+
     function isValidImageInput(val: unknown): val is string | null {
       if (val === null) return true;
       if (typeof val !== "string" || !val) return false;
       if (val.startsWith("data:image/")) return val.length <= 2_000_000;
       if (val.startsWith("https://") || val.startsWith("http://")) return isSafeExternalUrl(val);
-      return isOwnedKey(val, userId);
+      return isOwnedKey(val, actorId);
     }
 
     if (avatar !== undefined && !isValidImageInput(avatar)) {

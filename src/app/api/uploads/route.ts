@@ -9,7 +9,7 @@ import {
 } from "@/lib/s3";
 import { validateContentType, validateFileUpload } from "@/lib/media-constraints";
 import { mediaUrl } from "@/lib/imgproxy";
-import { extractMetaFromHeaders, isIpBlocked } from "@/lib/security";
+import { extractMetaFromHeaders, isIpBlocked } from "@/lib/security.server";
 import { enforceSecurityRateLimit } from "@/lib/rate-limit";
 
 /**

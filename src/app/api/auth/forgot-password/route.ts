@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateVerificationToken } from "@/lib/tokens";
 import { sendPasswordResetEmail } from "@/lib/mailer";
-import { extractMetaFromHeaders, isIpBlocked, recordSecurityEvent } from "@/lib/security";
+import { extractMetaFromHeaders, isIpBlocked, recordSecurityEvent } from "@/lib/security.server";
 import { enforceSecurityRateLimit } from "@/lib/rate-limit";
 import { detectAutomatedBot } from "@/lib/bot-guard";
 

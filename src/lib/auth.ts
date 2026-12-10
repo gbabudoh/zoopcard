@@ -5,7 +5,7 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
 import { hashToken } from "./tokens";
-import { getCurrentRequestMeta, isIpBlocked, recordSecurityEvent } from "./security";
+import { getCurrentRequestMeta, isIpBlocked, recordSecurityEvent } from "./security.server";
 
 const baseAdapter = PrismaAdapter(prisma);
 

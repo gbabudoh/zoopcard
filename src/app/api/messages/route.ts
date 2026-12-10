@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { mediaUrl } from "@/lib/imgproxy";
 import { screenTextForViolations } from "@/lib/safety";
-import { extractMetaFromHeaders, isIpBlocked } from "@/lib/security";
+import { extractMetaFromHeaders, isIpBlocked } from "@/lib/security.server";
 import { sendDirectMessageAlertEmail } from "@/lib/mailer";
 import { isUserOnline } from "@/lib/presence";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";

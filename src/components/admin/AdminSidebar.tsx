@@ -16,7 +16,7 @@ import {
   Globe,
 } from "lucide-react";
 import ThemeToggle from "@/components/layout/ThemeToggle";
-import type { AdminPermission, AdminUserSession } from "@/lib/admin-auth";
+import type { AdminPermission, AdminUserSession } from "@/lib/admin-permissions";
 
 interface AdminNavItem {
   href: string;
