@@ -3,9 +3,24 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { generateVerificationToken } from "@/lib/tokens";
 import { sendVerificationEmail } from "@/lib/mailer";
+import { extractMetaFromHeaders, isIpBlocked } from "@/lib/security";
+import { enforceSecurityRateLimit } from "@/lib/rate-limit";
+import { detectAutomatedBot } from "@/lib/bot-guard";
 
 export async function POST(req: Request) {
+  let release = () => {};
   try {
+    const meta = extractMetaFromHeaders(req.headers);
+    if (await isIpBlocked(meta.ipAddress)) {
+      return NextResponse.json({ error: "Access restricted." }, { status: 403 });
+    }
+    const rl = enforceSecurityRateLimit({
+      tier: "signup",
+      endpoint: "POST /api/auth/register",
+      ip: meta.ipAddress,
+    });
+    if (!rl.allowed) return rl.response!;
+    release = rl.release;
     const config = await prisma.algorithmConfig.findUnique({
       where: { id: "default" },
       select: { allowRegistration: true },
@@ -17,7 +32,12 @@ export async function POST(req: Request) {
       );
     }
 
-    const { email, password, username, displayName } = await req.json();
+    const body = await req.json();
+    const bot = detectAutomatedBot(req, body);
+    if (bot.blocked) {
+      return NextResponse.json({ error: "Automated requests are not allowed." }, { status: 400 });
+    }
+    const { email, password, username, displayName } = body;
 
     if (!email || !password || !username || !displayName) {
       return NextResponse.json(
@@ -113,5 +133,7 @@ export async function POST(req: Request) {
       { error: "Internal server error" },
       { status: 500 }
     );
+  } finally {
+    release();
   }
 }

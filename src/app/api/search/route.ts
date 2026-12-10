@@ -2,11 +2,23 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { mediaUrls } from "@/lib/imgproxy";
+import { extractMetaFromHeaders } from "@/lib/security";
+import { enforceSecurityRateLimit } from "@/lib/rate-limit";
 
 export async function GET(req: Request) {
+  let release = () => {};
   try {
     const session = await auth();
     const currentUserId = (session?.user as { id?: string } | undefined)?.id ?? null;
+    const meta = extractMetaFromHeaders(req.headers);
+    const rl = enforceSecurityRateLimit({
+      tier: "search",
+      endpoint: "GET /api/search",
+      ip: meta.ipAddress,
+      userId: currentUserId,
+    });
+    if (!rl.allowed) return rl.response!;
+    release = rl.release;
 
     const { searchParams } = new URL(req.url);
     const q = searchParams.get("q")?.trim() ?? "";
@@ -110,9 +122,11 @@ export async function GET(req: Request) {
       })
     );
 
-    return NextResponse.json({ people, zoops });
+    return NextResponse.json({ people, zoops }, { headers: rl.headers });
   } catch (error) {
     console.error("Search API error:", error);
     return NextResponse.json({ error: "Search failed" }, { status: 500 });
+  } finally {
+    release();
   }
 }

@@ -1,4 +1,49 @@
+import fs from "node:fs";
+import path from "node:path";
 import nodemailer from "nodemailer";
+
+const LOGO_CID = "zoopcard-logo";
+
+/** Brand lockup (icon + wordmark) is preferred; falls back to the square mark. */
+function getLogoAttachment() {
+  const candidates = ["zoopcard-logo-lockup.png", "zoopcard-logo.png"];
+  for (const filename of candidates) {
+    const logoPath = path.join(process.cwd(), "public", filename);
+    if (fs.existsSync(logoPath)) {
+      return [{ filename, path: logoPath, cid: LOGO_CID }];
+    }
+  }
+  return [];
+}
+
+function renderActionButton(href: string, label: string, marginBottom = "22px") {
+  const safeHref = escapeHtml(href);
+  const safeLabel = escapeHtml(label);
+  return `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${marginBottom} 0;">
+      <tr>
+        <td align="center" style="padding:0;">
+          <!--[if mso]>
+          <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${safeHref}" style="height:52px;v-text-anchor:middle;width:300px;" arcsize="50%" stroke="f" fillcolor="#E05A3A">
+            <w:anchorlock/>
+            <center style="color:#FFFFFF;font-family:'Segoe UI',Arial,sans-serif;font-size:16px;font-weight:bold;letter-spacing:0.2px;">${safeLabel}</center>
+          </v:roundrect>
+          <![endif]-->
+          <!--[if !mso]><!-- -->
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;border-radius:9999px;box-shadow:0 6px 18px rgba(224,90,58,0.32);">
+            <tr>
+              <td align="center" bgcolor="#E05A3A" style="background-color:#E05A3A;background-image:linear-gradient(135deg,#F0714F 0%,#E05A3A 55%,#C9452A 100%);border-radius:9999px;">
+                <a href="${safeHref}" target="_blank" rel="noopener noreferrer"
+                   style="display:block;min-width:220px;padding:16px 40px;font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;font-size:16px;font-weight:700;line-height:20px;letter-spacing:0.2px;color:#FFFFFF;text-decoration:none;text-align:center;border-radius:9999px;mso-hide:all;">${safeLabel}</a>
+              </td>
+            </tr>
+          </table>
+          <!--<![endif]-->
+        </td>
+      </tr>
+    </table>
+  `;
+}
 
 function getTransporter() {
   const host = process.env.SMTP_HOST;
@@ -73,26 +118,7 @@ function renderEmailShell(params: {
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td align="left" valign="middle">
-                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-                      <tr>
-                        <td width="38" height="38" align="center" valign="middle">
-                          <!--[if mso]>
-                          <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" style="height:36px;v-text-anchor:middle;width:36px;" arcsize="26%" stroke="f" fillcolor="#E05A3A">
-                            <w:anchorlock/>
-                            <center style="color:#FFFFFF;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:18px;font-weight:bold;">Z</center>
-                          </v:roundrect>
-                          <![endif]-->
-                          <!--[if !mso]><!-->
-                          <div style="width:36px;height:36px;line-height:36px;text-align:center;background-color:#E05A3A;border-radius:10px;color:#FFFFFF;font-size:18px;font-weight:700;">
-                            Z
-                          </div>
-                          <!--<![endif]-->
-                        </td>
-                        <td valign="middle" style="padding-left:10px;font-size:19px;font-weight:700;color:#1C1917;letter-spacing:-0.3px;">
-                          zoopcard
-                        </td>
-                      </tr>
-                    </table>
+<img src="cid:${LOGO_CID}" width="150" height="55" alt="zoopcard" style="display:block;width:150px;height:55px;max-width:150px;border:0;outline:none;text-decoration:none;" />
                   </td>
                   <td align="right" valign="middle">
                     ${badgeHtml}
@@ -145,23 +171,7 @@ export async function sendVerificationEmail(params: {
     <p style="margin:0 0 24px 0;font-size:15px;line-height:1.6;color:#44403C;">
       Welcome to zoopcard. Tap the button below to confirm your email address and activate your account.
     </p>
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;">
-      <tr>
-        <td>
-          <!--[if mso]>
-          <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${safeUrl}" style="height:44px;v-text-anchor:middle;width:210px;" arcsize="50%" stroke="f" fillcolor="#E05A3A">
-            <w:anchorlock/>
-            <center style="color:#FFFFFF;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:14px;font-weight:bold;">Verify Email Address</center>
-          </v:roundrect>
-          <![endif]-->
-          <!--[if !mso]><!-->
-          <a href="${safeUrl}" target="_blank" style="display:inline-block;padding:12px 28px;background-color:#E05A3A;border-radius:999px;font-size:14px;font-weight:600;color:#FFFFFF;text-decoration:none;">
-            Verify Email Address
-          </a>
-          <!--<![endif]-->
-        </td>
-      </tr>
-    </table>
+    ${renderActionButton(params.verifyUrl, "Verify Email Address", "24px")}
     <p style="margin:0;font-size:12px;line-height:1.5;color:#6B655E;">
       Or copy and paste this link into your browser:<br />
       <a href="${safeUrl}" style="color:#E05A3A;word-break:break-all;">${safeUrl}</a>
@@ -172,6 +182,7 @@ export async function sendVerificationEmail(params: {
     from: `"zoopcard" <${getFromAddress()}>`,
     to: params.to,
     subject: "Confirm your zoopcard account",
+    attachments: getLogoAttachment(),
     text: `Hi ${params.displayName},\n\nConfirm your email address to complete your zoopcard registration:\n${params.verifyUrl}\n\nThis link expires in 24 hours.\n`,
     html: renderEmailShell({
       preheader: "Confirm your email address to activate your zoopcard account.",
@@ -211,6 +222,7 @@ export async function sendLoginOtpEmail(params: {
     from: `"zoopcard" <${getFromAddress()}>`,
     to: params.to,
     subject: `${params.code} is your zoopcard sign-in code`,
+    attachments: getLogoAttachment(),
     text: `Hi ${params.displayName},\n\nYour 6-digit zoopcard sign-in code is: ${params.code}\n\nIt expires in 10 minutes.\n`,
     html: renderEmailShell({
       preheader: `${params.code} is your 6-digit zoopcard sign-in code.`,
@@ -263,6 +275,7 @@ export async function sendAdminUserEmail(params: {
     from: `"zoopcard" <${getFromAddress()}>`,
     to: params.to,
     subject: params.subject,
+    attachments: getLogoAttachment(),
     text: `Hi ${params.displayName},\n\n${params.message}\n\n— The zoopcard Team`,
     html: renderEmailShell({
       preheader: params.subject,
@@ -303,21 +316,14 @@ export async function sendDirectMessageAlertEmail(params: {
         </td>
       </tr>
     </table>
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-      <tr>
-        <td align="center" bgcolor="#E05A3A" style="border-radius:9999px;">
-          <a href="${escapeHtml(params.conversationUrl)}" style="display:inline-block;padding:12px 24px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:9999px;">
-            Open in Messages
-          </a>
-        </td>
-      </tr>
-    </table>
+    ${renderActionButton(params.conversationUrl, "Open in Messages", "0")}
   `;
 
   await transporter.sendMail({
     from: `"zoopcard" <${getFromAddress()}>`,
     to: params.to,
     subject: `${params.senderName} sent you a ${params.isRequest ? "message request" : "direct message"} on zoopcard`,
+    attachments: getLogoAttachment(),
     text: `Hi ${params.recipientName},\n\n${params.senderName} (@${params.senderUsername}) sent you a message on zoopcard:\n"${params.preview}"\n\nReply here: ${params.conversationUrl}\n`,
     html: renderEmailShell({
       preheader: `${params.senderName}: ${params.preview.slice(0, 80)}`,
@@ -327,6 +333,73 @@ export async function sendDirectMessageAlertEmail(params: {
       heading: params.isRequest ? "New message request" : "New direct message",
       bodyHtml,
       footerNote: "You can control who can message you anytime in Settings → Privacy & Cards.",
+    }),
+  });
+}
+
+export async function sendPasswordResetEmail(params: {
+  to: string;
+  displayName: string;
+  resetUrl: string;
+}) {
+  const transporter = getTransporter();
+  const safeUrl = escapeHtml(params.resetUrl);
+  const bodyHtml = `
+    <p style="margin:0 0 14px 0;font-size:15px;line-height:1.6;color:#44403C;">
+      Hi ${escapeHtml(params.displayName)},
+    </p>
+    <p style="margin:0 0 26px 0;font-size:15px;line-height:1.65;color:#44403C;">
+      We received a request to reset the password for your zoopcard account. Choose a new password using the button below &mdash; it only takes a moment.
+    </p>
+
+    ${renderActionButton(params.resetUrl, "Reset my password", "22px")}
+
+    <p style="margin:0 0 26px 0;font-size:13px;line-height:1.5;color:#9C958C;text-align:center;">
+      This link expires in <strong style="color:#6B655E;">30 minutes</strong> and can be used once.
+    </p>
+
+    <!-- Divider -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px 0;">
+      <tr><td height="1" bgcolor="#EFEAE3" style="height:1px;line-height:1px;font-size:0;background-color:#EFEAE3;">&nbsp;</td></tr>
+    </table>
+
+    <p style="margin:0 0 8px 0;font-size:12px;font-weight:600;line-height:1.5;color:#6B655E;">
+      Button not working? Paste this link into your browser:
+    </p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;">
+      <tr>
+        <td bgcolor="#FAF8F5" style="padding:12px 14px;background-color:#FAF8F5;border:1px solid #EFEAE3;border-radius:10px;">
+          <a href="${safeUrl}" style="font-family:Consolas,Menlo,Monaco,'Courier New',monospace;font-size:12px;line-height:1.6;color:#C9452A;text-decoration:none;word-break:break-all;">${safeUrl}</a>
+        </td>
+      </tr>
+    </table>
+
+    <!-- Security note -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        <td bgcolor="#FDF7F4" style="padding:14px 16px;background-color:#FDF7F4;border-left:3px solid #E05A3A;border-radius:0 10px 10px 0;">
+          <p style="margin:0;font-size:12.5px;line-height:1.6;color:#6B655E;">
+            <strong style="color:#1C1917;">Didn&#39;t request this?</strong> You can safely ignore this email &mdash; your password stays unchanged and no one can access your account with this message alone.
+          </p>
+        </td>
+      </tr>
+    </table>
+  `;
+
+  await transporter.sendMail({
+    from: `"zoopcard" <${getFromAddress()}>`,
+    to: params.to,
+    subject: "Reset your zoopcard password",
+    attachments: getLogoAttachment(),
+    text: `Hi ${params.displayName},\n\nWe received a request to reset your zoopcard password.\n\nReset it here (expires in 30 minutes, single use):\n${params.resetUrl}\n\nIf you didn't request this, you can safely ignore this email.\n\n- The zoopcard Team`,
+    html: renderEmailShell({
+      preheader: "Reset your zoopcard password - this link expires in 30 minutes.",
+      badgeText: "Security",
+      badgeBg: "#FDF0EC",
+      badgeColor: "#E05A3A",
+      heading: "Reset your password",
+      bodyHtml,
+      footerNote: "For your security, resetting your password signs out all active sessions.",
     }),
   });
 }

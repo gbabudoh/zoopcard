@@ -20,6 +20,10 @@ const CONTENT: Record<
     updated: "Updated December 2026",
     sections: [
       {
+        heading: "What is a Zoop?",
+        body: "Zoop (noun / verb) — A single, intentional post shared on your own terms, wrapped in your choice of Open, Circle, or Closed reply control. To Zoop is to start a conversation where you set the rules for every reply.",
+      },
+      {
         heading: "Why we built zoopcard",
         body: "Traditional social feeds reward outrage, quote-dunking, and drive-by noise. zoopcard replaces chaotic reply threads with structured card-rails and consent-first card types: Open, Closed, Circle, and Direct.",
       },

@@ -10,9 +10,10 @@ import {
 } from "@/lib/safety";
 
 export const metadata: Metadata = {
-  title: "Community Guidelines & Violation Policies — zoopcard",
+  title: "Community Guidelines & Violation Policies",
   description:
     "zoopcard platform principles, permissible speech standards, and zero-tolerance violation rules.",
+  alternates: { canonical: "/guidelines" },
 };
 
 export default function GuidelinesPage() {

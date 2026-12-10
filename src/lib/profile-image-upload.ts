@@ -1,9 +1,7 @@
-const ALLOWED_IMAGE_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
+import {
+  validateFileUpload,
+  validateMagicBytes,
+} from "@/lib/media-constraints";
 
 function compressImageToDataUrl(file: File, maxDim: number): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -47,19 +45,31 @@ export async function uploadProfileImage(
   file: File,
   kind: "avatar" | "cover"
 ): Promise<{ storedValue: string; previewUrl: string }> {
-  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-    throw new Error("Please select a JPG, PNG, WebP, or GIF image.");
+  const check = validateFileUpload({
+    fileName: file.name,
+    contentType: file.type,
+    size: file.size,
+  });
+  if (!check.ok || check.media.kind !== "image") {
+    throw new Error(
+      !check.ok ? check.error : "Please select a JPG, PNG, WebP, GIF, or AVIF image."
+    );
   }
 
-  if (file.size > 10 * 1024 * 1024) {
-    throw new Error("Image must be 10 MB or smaller.");
+  const headerBytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  if (!validateMagicBytes(headerBytes, check.media.extension)) {
+    throw new Error("File contents do not match a valid image format.");
   }
 
   try {
     const presignRes = await fetch("/api/uploads", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contentType: file.type, contentLength: file.size }),
+      body: JSON.stringify({
+        fileName: file.name,
+        contentType: file.type,
+        contentLength: file.size,
+      }),
     });
 
     if (presignRes.ok) {

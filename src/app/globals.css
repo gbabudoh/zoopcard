@@ -141,12 +141,17 @@ body {
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  touch-action: pan-y;
 }
 
-/* Smooth scrolling & fast mobile taps */
+/* Smooth scrolling, firm horizontal lock & fast mobile taps */
 html {
   scroll-behavior: smooth;
-  touch-action: manipulation;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  touch-action: pan-y;
 }
 
 /* Hide horizontal scrollbars on mobile tab bars */

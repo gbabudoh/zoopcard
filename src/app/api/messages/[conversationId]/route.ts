@@ -6,6 +6,7 @@ import { screenTextForViolations } from "@/lib/safety";
 import { extractMetaFromHeaders, isIpBlocked } from "@/lib/security";
 import { sendDirectMessageAlertEmail } from "@/lib/mailer";
 import { isUserOnline } from "@/lib/presence";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 async function resolveAvatar(val: string | null): Promise<string | null> {
   if (!val) return null;
@@ -157,6 +158,11 @@ export async function POST(
     const meta = extractMetaFromHeaders(req.headers);
     if (await isIpBlocked(meta.ipAddress)) {
       return NextResponse.json({ error: "Your IP address is blocked." }, { status: 403 });
+    }
+
+    const rl = checkRateLimit(`dm-reply:${currentUserId}`, 40, 60_000);
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.retryAfterSec);
     }
 
     const { conversationId } = await context.params;

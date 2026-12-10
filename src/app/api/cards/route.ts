@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { screenTextForViolations } from "@/lib/safety";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 // GET /api/cards?zoopId=xxx — fetch card-rail for a zoop
 export async function GET(req: Request) {
@@ -11,6 +12,35 @@ export async function GET(req: Request) {
 
     if (!zoopId) {
       return NextResponse.json({ error: "zoopId is required" }, { status: 400 });
+    }
+
+    const session = await auth();
+    const currentUserId = (session?.user as { id?: string } | undefined)?.id ?? null;
+
+    const zoop = await prisma.zoop.findUnique({
+      where: { id: zoopId },
+      select: { id: true, cardType: true, authorId: true },
+    });
+    if (!zoop) {
+      return NextResponse.json({ error: "Zoop not found" }, { status: 404 });
+    }
+
+    // Server-side gating: never leak CIRCLE replies to non-followers
+    if (zoop.cardType === "CIRCLE" && zoop.authorId !== currentUserId) {
+      const follows = currentUserId
+        ? await prisma.follow.findUnique({
+            where: {
+              followerId_followingId: {
+                followerId: currentUserId,
+                followingId: zoop.authorId,
+              },
+            },
+            select: { id: true },
+          })
+        : null;
+      if (!follows) {
+        return NextResponse.json({ error: "Circle replies are for followers only." }, { status: 403 });
+      }
     }
 
     const cards = await prisma.card.findMany({
@@ -59,6 +89,11 @@ export async function POST(req: Request) {
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const rl = checkRateLimit(`cards:${session.user.id}`, 30, 60_000);
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.retryAfterSec);
     }
 
     const { zoopId, content, parentId } = await req.json();

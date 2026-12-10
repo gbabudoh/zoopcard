@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { logAudit, requireAdminApi } from "@/lib/admin-auth";
 import { analyzeTextWithLocalAi } from "@/lib/ai-capture";
+import { getRateLimitTelemetry } from "@/lib/rate-limit";
 
 export async function GET(req: Request) {
   const { errorResponse } = await requireAdminApi("MANAGE_SECURITY");
@@ -51,7 +52,12 @@ export async function GET(req: Request) {
       }),
     ]);
 
-    return NextResponse.json({ events, riskUsers, blockedIps });
+    return NextResponse.json({
+      events,
+      riskUsers,
+      blockedIps,
+      rateLimitTelemetry: getRateLimitTelemetry(),
+    });
   } catch (error) {
     console.error("Admin security GET error:", error);
     return NextResponse.json({ error: "Failed to load security telemetry" }, { status: 500 });

@@ -44,17 +44,28 @@ export default function ProfileViewsList() {
   const [uniqueViewers, setUniqueViewers] = useState(0);
   const [views, setViews] = useState<ProfileViewEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/profile-views")
-      .then((res) => (res.ok ? res.json() : null))
+    fetch("/api/profile-views", { cache: "no-store" })
+      .then(async (res) => {
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          throw new Error(data?.error ?? "Unable to load profile views right now.");
+        }
+        return data;
+      })
       .then((data) => {
         if (!cancelled && data) {
           setTotalViews(data.totalViews ?? 0);
           setUniqueViewers(data.uniqueViewers ?? 0);
           setViews(Array.isArray(data.views) ? data.views : []);
+          setError(null);
         }
+      })
+      .catch((err: Error) => {
+        if (!cancelled) setError(err.message);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -88,6 +99,17 @@ export default function ProfileViewsList() {
         <div className="p-12 flex items-center justify-center gap-2 text-sm text-muted">
           <Loader2 className="w-4 h-4 animate-spin" />
           Loading profile views...
+        </div>
+      ) : error ? (
+        <div className="p-12 text-center space-y-2">
+          <p className="text-sm font-semibold text-badge-closed-text">{error}</p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-4 py-1.5 rounded-full bg-cta-dark text-cta-dark-text text-xs font-semibold hover:bg-cta-dark-hover cursor-pointer"
+          >
+            Retry
+          </button>
         </div>
       ) : views.length === 0 ? (
         <div className="p-12 text-center space-y-2">

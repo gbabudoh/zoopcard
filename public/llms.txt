@@ -1,0 +1,27 @@
+# zoopcard
+
+> zoopcard is a calmer, safer social network where you post Zoops and control who can reply with Open, Circle, and Closed Card-Rails, privacy-first Direct Messages, and on-device writing assistance.
+
+## What is a Zoop?
+- **Zoop (noun / verb):** A single, intentional post shared on your own terms, wrapped in your choice of Open, Circle, or Closed reply control. To Zoop is to start a conversation where you set the rules for every reply.
+
+## Key Features
+- **Card-Rails (Open, Circle, Closed):** Authors choose who can reply to each Zoop — everyone (Open Card), followers only (Circle), or manually approved replies (Closed Card).
+- **Safer Direct Messages:** Granular DM privacy (`Mutuals only`, `People you follow`, `Everyone`), Message Requests gating, and built-in violation screening.
+- **No Outrage Algorithms:** Chronological and transparent Following, For You, and Trending feeds without quote-dunk amplification.
+- **Built-in Writing & Tone Check:** Inline spell checking and on-device tone feedback before posting.
+- **Profile Transparency:** Live presence controls and geo-aware Profile Views.
+
+## Public Pages
+- [Home](https://zoopcard.com/): Main feed and Zoop composer
+- [Explore](https://zoopcard.com/explore): Discover trending topics, hashtags, and creators
+- [User Guide](https://zoopcard.com/guide): How to use Open, Circle, and Closed cards on zoopcard
+- [Welcome](https://zoopcard.com/welcome): Onboarding and sign-in gate
+- [About](https://zoopcard.com/about): Mission and platform overview
+- [Community Guidelines](https://zoopcard.com/guidelines): Safety, anti-harassment, and content rules
+- [Privacy Policy](https://zoopcard.com/privacy): GDPR & data handling
+- [Terms of Service](https://zoopcard.com/terms): Platform terms
+- [Sitemap](https://zoopcard.com/sitemap.xml): XML sitemap of public pages and profiles
+
+## Extended Documentation
+- [Full AI Knowledge Summary](https://zoopcard.com/llms-full.txt)

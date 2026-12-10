@@ -45,6 +45,7 @@ model User {
   cardApprovals          CardApproval[]
   auditLogs              AuditLog[]               @relation("auditActor")
   verificationTokens     EmailVerificationToken[]
+  passwordResetTokens    PasswordResetToken[]
   loginOtps              LoginOtp[]
   accounts               Account[]
   reportsFiled           ViolationReport[]        @relation("reportReporter")
@@ -268,6 +269,18 @@ model EmailVerificationToken {
 
   @@index([userId])
   @@map("email_verification_tokens")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }
 
 model LoginOtp {

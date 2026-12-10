@@ -6,8 +6,9 @@ import { CookieSettingsTrigger } from "@/components/legal/CookieConsentBanner";
 import GoogleAuthButton from "@/components/auth/GoogleAuthButton";
 
 export const metadata: Metadata = {
-  title: "Welcome — zoopcard",
+  title: "Welcome",
   description: "Conversations on your terms. Join zoopcard to build your card-rail.",
+  alternates: { canonical: "/welcome" },
 };
 
 const pillars = [

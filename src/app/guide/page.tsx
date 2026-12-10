@@ -20,9 +20,10 @@ import ThemeToggle from "@/components/layout/ThemeToggle";
 import { CookieSettingsTrigger } from "@/components/legal/CookieConsentBanner";
 
 export const metadata: Metadata = {
-  title: "User Guide — zoopcard",
+  title: "User Guide",
   description:
     "Learn how to use zoopcard: Open, Closed, and Circle cards, card-rails, feeds, and privacy controls.",
+  alternates: { canonical: "/guide" },
 };
 
 const quickLinks = [
@@ -80,6 +81,20 @@ export default function UserGuidePage() {
               </a>
             ))}
           </nav>
+        </section>
+
+        {/* What is a Zoop? */}
+        <section className="bg-accent-tint/60 border border-accent/20 rounded-2xl p-6 space-y-2">
+          <p className="text-xs font-bold uppercase tracking-wider text-accent">
+            The Zoopcard Dictionary
+          </p>
+          <p className="text-sm sm:text-base text-text-primary leading-relaxed">
+            <strong className="font-bold">Zoop</strong>{" "}
+            <span className="text-text-secondary italic">(noun / verb)</span> — A single,
+            intentional post shared on your own terms, wrapped in your choice of Open, Circle, or
+            Closed reply control. To <em className="font-medium not-italic">Zoop</em> is to start
+            a conversation where you set the rules for every reply.
+          </p>
         </section>
 
         {/* 1. Getting Started */}
@@ -282,6 +297,80 @@ export default function UserGuidePage() {
               <strong className="text-text-primary">Privacy &amp; Card Defaults</strong>: Set your default card type and manage notification or cookie preferences in <strong className="text-text-primary">Settings</strong> or via <strong className="text-text-primary">Cookie settings</strong> below.
             </li>
           </ul>
+        </section>
+
+        {/* Frequently Asked Questions (Capsule Content + FAQPage Schema) */}
+        <section id="faq" className="bg-card border border-border rounded-2xl p-6 space-y-4">
+          <h2 className="text-lg font-bold text-text-primary">Frequently Asked Questions</h2>
+          <div className="space-y-4">
+            <div className="bg-subtle border border-border rounded-xl p-4 space-y-1">
+              <h3 className="text-sm font-bold text-text-primary">What is a Zoop?</h3>
+              <p className="text-xs text-text-secondary leading-relaxed">
+                A Zoop (noun / verb) is a single, intentional post shared on your own terms, wrapped in your choice of Open, Circle, or Closed reply control. To Zoop is to start a conversation where you set the rules for every reply.
+              </p>
+            </div>
+            <div className="bg-subtle border border-border rounded-xl p-4 space-y-1">
+              <h3 className="text-sm font-bold text-text-primary">What is zoopcard?</h3>
+              <p className="text-xs text-text-secondary leading-relaxed">
+                zoopcard is a calmer, safer social conversation platform where authors choose who can reply to every post using Open Cards, Circle Cards, and Closed Cards instead of chaotic reply wars.
+              </p>
+            </div>
+            <div className="bg-subtle border border-border rounded-xl p-4 space-y-1">
+              <h3 className="text-sm font-bold text-text-primary">How do Open, Circle, and Closed Cards work on zoopcard?</h3>
+              <p className="text-xs text-text-secondary leading-relaxed">
+                Open Cards allow anyone on zoopcard to reply, Circle Cards restrict replies to followers, and Closed Cards hold replies in a moderation queue until the author approves them.
+              </p>
+            </div>
+            <div className="bg-subtle border border-border rounded-xl p-4 space-y-1">
+              <h3 className="text-sm font-bold text-text-primary">How does zoopcard protect Direct Messages from spam?</h3>
+              <p className="text-xs text-text-secondary leading-relaxed">
+                zoopcard lets users restrict Direct Messages to Mutuals, People you follow, or Everyone, routing unfamiliar senders into a Message Requests folder with a one-message limit until accepted.
+              </p>
+            </div>
+          </div>
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                mainEntity: [
+                  {
+                    "@type": "Question",
+                    name: "What is a Zoop?",
+                    acceptedAnswer: {
+                      "@type": "Answer",
+                      text: "A Zoop (noun / verb) is a single, intentional post shared on your own terms, wrapped in your choice of Open, Circle, or Closed reply control. To Zoop is to start a conversation where you set the rules for every reply.",
+                    },
+                  },
+                  {
+                    "@type": "Question",
+                    name: "What is zoopcard?",
+                    acceptedAnswer: {
+                      "@type": "Answer",
+                      text: "zoopcard is a calmer, safer social conversation platform where authors choose who can reply to every post using Open Cards, Circle Cards, and Closed Cards instead of chaotic reply wars.",
+                    },
+                  },
+                  {
+                    "@type": "Question",
+                    name: "How do Open, Circle, and Closed Cards work on zoopcard?",
+                    acceptedAnswer: {
+                      "@type": "Answer",
+                      text: "Open Cards allow anyone on zoopcard to reply, Circle Cards restrict replies to followers, and Closed Cards hold replies in a moderation queue until the author approves them.",
+                    },
+                  },
+                  {
+                    "@type": "Question",
+                    name: "How does zoopcard protect Direct Messages from spam?",
+                    acceptedAnswer: {
+                      "@type": "Answer",
+                      text: "zoopcard lets users restrict Direct Messages to Mutuals, People you follow, or Everyone, routing unfamiliar senders into a Message Requests folder with a one-message limit until accepted.",
+                    },
+                  },
+                ],
+              }),
+            }}
+          />
         </section>
       </main>
 

@@ -3,6 +3,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { mediaUrl, mediaUrls } from "@/lib/imgproxy";
 import { isOwnedKey } from "@/lib/s3";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { isSafeExternalUrl } from "@/lib/url-security";
 
 async function resolveImageField(value: string | null | undefined): Promise<string | null> {
   if (!value) return null;
@@ -172,7 +174,23 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { displayName, username, bio, avatar, coverImage, dmPolicy, showOnlineStatus } = await req.json();
+    const rl = checkRateLimit(`profile-patch:${userId}`, 20, 60_000);
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.retryAfterSec);
+    }
+
+    const body = await req.json();
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    }
+
+    // Mass-assignment protection: reject attempts to tamper with privileged fields
+    const FORBIDDEN_FIELDS = ["role", "permissions", "verified", "status", "strikeCount", "riskScore", "sessionVersion", "id"];
+    if (FORBIDDEN_FIELDS.some((k) => k in body)) {
+      return NextResponse.json({ error: "Forbidden field in payload" }, { status: 403 });
+    }
+
+    const { displayName, username, bio, avatar, coverImage, dmPolicy, showOnlineStatus } = body;
     const validDmPolicy =
       dmPolicy === "MUTUALS" || dmPolicy === "FOLLOWING" || dmPolicy === "EVERYONE"
         ? dmPolicy
@@ -182,7 +200,7 @@ export async function PATCH(req: Request) {
       if (val === null) return true;
       if (typeof val !== "string" || !val) return false;
       if (val.startsWith("data:image/")) return val.length <= 2_000_000;
-      if (val.startsWith("https://") || val.startsWith("http://")) return true;
+      if (val.startsWith("https://") || val.startsWith("http://")) return isSafeExternalUrl(val);
       return isOwnedKey(val, userId);
     }
 

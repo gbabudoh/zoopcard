@@ -6,6 +6,7 @@ import { isOwnedKey } from "@/lib/s3";
 import { screenTextForViolations } from "@/lib/safety";
 import { analyzeTextWithLocalAi } from "@/lib/ai-capture";
 import { extractMetaFromHeaders, isIpBlocked, recordSecurityEvent } from "@/lib/security";
+import { enforceSecurityRateLimit } from "@/lib/rate-limit";
 
 // GET /api/zoops — fetch live feed
 export async function GET(req: Request) {
@@ -18,18 +19,32 @@ export async function GET(req: Request) {
     const tab = searchParams.get("tab");
     const limit = Math.min(Number(searchParams.get("limit")) || 20, 50);
 
-    let followingIds: string[] | undefined;
-    if (tab === "following" && currentUserId) {
+    let followedIds: string[] = [];
+    if (currentUserId) {
       const follows = await prisma.follow.findMany({
         where: { followerId: currentUserId },
         select: { followingId: true },
       });
-      followingIds = [currentUserId, ...follows.map((f) => f.followingId)];
+      followedIds = follows.map((f) => f.followingId);
     }
+
+    const circleGate = currentUserId
+      ? {
+          OR: [
+            { cardType: { not: "CIRCLE" as const } },
+            { authorId: { in: [currentUserId, ...followedIds] } },
+          ],
+        }
+      : { cardType: { not: "CIRCLE" as const } };
+
+    const where =
+      tab === "following" && currentUserId
+        ? { authorId: { in: [currentUserId, ...followedIds] } }
+        : circleGate;
 
     const zoops = await prisma.zoop.findMany({
       take: limit + 1,
-      where: followingIds ? { authorId: { in: followingIds } } : undefined,
+      where,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       orderBy: { createdAt: "desc" },
       include: {
@@ -100,6 +115,7 @@ export async function GET(req: Request) {
 
 // POST /api/zoops — create a zoop
 export async function POST(req: Request) {
+  let release = () => {};
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -113,7 +129,22 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Your IP address is blocked." }, { status: 403 });
     }
 
-    const { content, cardType, media } = await req.json();
+    const rl = enforceSecurityRateLimit({
+      tier: "expensive",
+      endpoint: "POST /api/zoops",
+      ip: meta.ipAddress,
+      userId,
+    });
+    if (!rl.allowed) return rl.response!;
+    release = rl.release;
+
+    const body = await req.json();
+    const content = typeof body?.content === "string" ? body.content : "";
+    const media = body?.media;
+    const cardType =
+      body?.cardType === "OPEN" || body?.cardType === "CLOSED" || body?.cardType === "CIRCLE"
+        ? body.cardType
+        : "OPEN";
 
     if (!content?.trim()) {
       return NextResponse.json({ error: "Content is required" }, { status: 400 });
@@ -236,10 +267,12 @@ export async function POST(req: Request) {
 
     return NextResponse.json(
       { ...zoop, mediaUrls: await mediaUrls(zoop.media) },
-      { status: 201 }
+      { status: 201, headers: rl.headers }
     );
   } catch (error) {
     console.error("Create zoop error:", error);
     return NextResponse.json({ error: "Failed to create zoop" }, { status: 500 });
+  } finally {
+    release();
   }
 }

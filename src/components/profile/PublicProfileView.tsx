@@ -42,7 +42,7 @@ export default function PublicProfileView({ username }: { username: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/users/${encodeURIComponent(username)}`)
+    fetch(`/api/users/${encodeURIComponent(username)}`, { cache: "no-store" })
       .then(async (res) => {
         if (res.status === 404) return { notFound: true };
         if (!res.ok) {

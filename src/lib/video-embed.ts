@@ -1,3 +1,5 @@
+import { isSafeExternalUrl } from "@/lib/url-security";
+
 export type VideoEmbedKind = "youtube" | "vimeo" | "direct";
 
 export interface VideoEmbed {
@@ -14,6 +16,9 @@ const URL_IN_TEXT_RE = /https?:\/\/[^\s<>"{}|\\^`[\]]+/gi;
 
 export function parseVideoLink(rawUrl: string): VideoEmbed | null {
   const trimmed = rawUrl.trim().replace(/[),.;!?]+$/, "");
+  if (!isSafeExternalUrl(trimmed)) {
+    return null;
+  }
   let parsed: URL;
   try {
     parsed = new URL(trimmed);

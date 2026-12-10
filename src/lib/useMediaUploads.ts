@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   MAX_ATTACHMENTS,
-  formatBytes,
-  validateContentType,
+  validateFileUpload,
+  validateMagicBytes,
   type MediaKind,
 } from "./media-constraints";
 
@@ -96,12 +96,25 @@ export function useMediaUploads() {
       controllers.current.set(id, controller);
 
       try {
+        const headerBytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+        const check = validateFileUpload({
+          fileName: file.name,
+          contentType: file.type,
+          size: file.size,
+        });
+        if (!check.ok || !validateMagicBytes(headerBytes, check.media.extension)) {
+          throw new Error(
+            !check.ok ? check.error : "File signature does not match declared file type."
+          );
+        }
+
         // 1. Ask our server for a presigned PUT. The server picks the key,
         //    so the client can never choose where the object lands.
         const presign = await fetch("/api/uploads", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            fileName: file.name,
             contentType: file.type,
             contentLength: file.size,
           }),
@@ -167,17 +180,16 @@ export function useMediaUploads() {
           continue;
         }
 
-        const media = validateContentType(file.type);
-        if (!media) {
-          rejected.push(`${file.name}: unsupported file type`);
+        const check = validateFileUpload({
+          fileName: file.name,
+          contentType: file.type,
+          size: file.size,
+        });
+        if (!check.ok) {
+          rejected.push(`${file.name}: ${check.error}`);
           continue;
         }
-        if (file.size > media.maxBytes) {
-          rejected.push(
-            `${file.name}: over the ${formatBytes(media.maxBytes)} limit`
-          );
-          continue;
-        }
+        const media = check.media;
 
         accepted.push({
           file,

@@ -128,11 +128,26 @@ export default function ComposeZoop({
   const fileInput = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   const media = useMediaUploads();
 
   const writingAnalysis = useMemo(() => analyzeWriting(content), [content]);
   const writerSuggestions = useMemo(() => suggestCardAndTags(content), [content]);
   const videoEmbeds = useMemo(() => extractVideoLinksFromText(content), [content]);
+
+  const misspelledSet = useMemo(() => {
+    const s = new Set<string>();
+    for (const issue of writingAnalysis.issues) {
+      if (issue.kind === "spelling") s.add(issue.wrong.toLowerCase());
+    }
+    return s;
+  }, [writingAnalysis.issues]);
+
+  function syncBackdropScroll() {
+    if (textareaRef.current && backdropRef.current) {
+      backdropRef.current.scrollTop = textareaRef.current.scrollTop;
+    }
+  }
 
   function handleInsertEmoji(emoji: string) {
     const el = textareaRef.current;
@@ -165,6 +180,13 @@ export default function ComposeZoop({
   function applyFixedSpelling() {
     if (writingAnalysis.issues.length === 0) return;
     setContent(writingAnalysis.fixedText.slice(0, charLimit));
+  }
+
+  function applySingleWordFix(wrong: string, suggestion: string) {
+    const escaped = wrong.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    setContent((prev) =>
+      prev.replace(new RegExp(`\\b${escaped}\\b`), suggestion).slice(0, charLimit)
+    );
   }
 
   function appendTag(tag: string) {
@@ -377,19 +399,86 @@ export default function ComposeZoop({
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <textarea
-              ref={textareaRef}
-              value={content}
-              onChange={(e) => {
-                setContent(e.target.value);
-                if (toneResult) setToneResult(null);
-              }}
-              spellCheck
-              placeholder="What's on your mind? Create a zoop..."
-              maxLength={charLimit}
-              rows={variant === "modal" ? 4 : 3}
-              className="w-full resize-none bg-transparent text-[15px] placeholder:text-text-muted focus:outline-none leading-relaxed"
-            />
+            <div className="relative">
+              {/* Synchronized Word-style spellcheck backdrop */}
+              <div
+                ref={backdropRef}
+                aria-hidden="true"
+                className="pointer-events-none select-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words text-[15px] leading-relaxed text-text-primary"
+              >
+                {content.split(/(\b[a-zA-Z]+\b)/).map((part, idx) => {
+                  if (/^[a-zA-Z]+$/.test(part) && misspelledSet.has(part.toLowerCase())) {
+                    return (
+                      <mark
+                        key={idx}
+                        className="bg-red-500/12 text-text-primary underline decoration-wavy decoration-red-500 decoration-2 underline-offset-4 rounded-[2px]"
+                      >
+                        {part}
+                      </mark>
+                    );
+                  }
+                  return part;
+                })}
+                {content.endsWith("\n") ? " " : null}
+              </div>
+
+              <textarea
+                ref={textareaRef}
+                value={content}
+                onChange={(e) => {
+                  setContent(e.target.value);
+                  if (toneResult) setToneResult(null);
+                }}
+                onScroll={syncBackdropScroll}
+                spellCheck
+                autoCorrect="on"
+                placeholder="What's on your mind? Create a zoop..."
+                maxLength={charLimit}
+                rows={variant === "modal" ? 4 : 3}
+                className="relative z-10 w-full resize-none bg-transparent text-transparent caret-text-primary selection:bg-accent/25 placeholder:text-text-muted focus:outline-none text-[15px] leading-relaxed whitespace-pre-wrap break-words"
+              />
+            </div>
+
+            {/* Live Word-by-Word Spelling & Writing Indicator */}
+            {writingAnalysis.issues.length > 0 && (
+              <div className="mt-2 px-3 py-2 rounded-xl bg-badge-closed-bg/45 border border-badge-closed-text/20 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="inline-flex items-center gap-1 font-semibold text-badge-closed-text">
+                    <SpellCheck className="w-3.5 h-3.5" />
+                    Spelling:
+                  </span>
+                  {writingAnalysis.issues.slice(0, 4).map((issue) =>
+                    issue.kind === "spelling" || issue.kind === "repeat" ? (
+                      <button
+                        key={issue.id}
+                        type="button"
+                        onClick={() => applySingleWordFix(issue.wrong, issue.suggestion)}
+                        title={`Replace "${issue.wrong}" with "${issue.suggestion}"`}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-card border border-border text-[11px] hover:border-accent transition-colors cursor-pointer"
+                      >
+                        <span className="line-through text-badge-closed-text">{issue.wrong}</span>
+                        <span className="text-muted">→</span>
+                        <span className="font-semibold text-text-primary">{issue.suggestion}</span>
+                      </button>
+                    ) : (
+                      <span
+                        key={issue.id}
+                        className="px-2 py-0.5 rounded-full bg-card border border-border text-[11px] text-muted"
+                      >
+                        {issue.label}
+                      </span>
+                    )
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={applyFixedSpelling}
+                  className="text-[11px] font-semibold text-accent hover:underline cursor-pointer shrink-0"
+                >
+                  Fix all
+                </button>
+              </div>
+            )}
 
             {/* Hidden pickers, driven by the toolbar buttons */}
             <input

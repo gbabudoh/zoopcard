@@ -6,9 +6,11 @@ import {
   headObject,
   isOwnedKey,
   presignUpload,
-  validateContentType,
 } from "@/lib/s3";
+import { validateContentType, validateFileUpload } from "@/lib/media-constraints";
 import { mediaUrl } from "@/lib/imgproxy";
+import { extractMetaFromHeaders, isIpBlocked } from "@/lib/security";
+import { enforceSecurityRateLimit } from "@/lib/rate-limit";
 
 /**
  * POST /api/uploads
@@ -24,20 +26,36 @@ import { mediaUrl } from "@/lib/imgproxy";
  * and finally PATCH here to confirm the object landed.
  */
 export async function POST(req: Request) {
+  let release = () => {};
   try {
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const meta = extractMetaFromHeaders(req.headers);
+    if (await isIpBlocked(meta.ipAddress)) {
+      return NextResponse.json({ error: "Your IP address is blocked." }, { status: 403 });
+    }
+
+    const rl = enforceSecurityRateLimit({
+      tier: "upload",
+      endpoint: "POST /api/uploads",
+      ip: meta.ipAddress,
+      userId: session.user.id,
+    });
+    if (!rl.allowed) return rl.response!;
+    release = rl.release;
+
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
 
-    const { contentType, contentLength } = body as {
+    const { contentType, contentLength, fileName } = body as {
       contentType?: unknown;
       contentLength?: unknown;
+      fileName?: unknown;
     };
 
     if (typeof contentType !== "string" || !contentType) {
@@ -47,32 +65,19 @@ export async function POST(req: Request) {
       );
     }
 
-    const media = validateContentType(contentType);
-    if (!media) {
-      return NextResponse.json(
-        { error: `Unsupported media type: ${contentType}` },
-        { status: 415 }
-      );
-    }
-
     const size = Number(contentLength);
-    if (!Number.isFinite(size) || size <= 0) {
-      return NextResponse.json(
-        { error: "contentLength must be a positive number" },
-        { status: 400 }
-      );
+    const check = validateFileUpload({
+      fileName: typeof fileName === "string" ? fileName : undefined,
+      contentType,
+      size,
+    });
+
+    if (!check.ok) {
+      const status = check.error.includes("limit") ? 413 : 415;
+      return NextResponse.json({ error: check.error }, { status });
     }
 
-    if (size > media.maxBytes) {
-      return NextResponse.json(
-        {
-          error: `${media.kind} exceeds the ${Math.round(
-            media.maxBytes / 1024 / 1024
-          )} MB limit`,
-        },
-        { status: 413 }
-      );
-    }
+    const media = check.media;
 
     const key = buildKey(media.kind, session.user.id, media.extension);
     const expiresIn = 300;
@@ -86,7 +91,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json(
       { key, uploadUrl, expiresIn, kind: media.kind, maxBytes: media.maxBytes },
-      { status: 201 }
+      { status: 201, headers: rl.headers }
     );
   } catch (error) {
     console.error("Presign upload error:", error);
@@ -94,6 +99,8 @@ export async function POST(req: Request) {
       { error: "Failed to create upload URL" },
       { status: 500 }
     );
+  } finally {
+    release();
   }
 }
 
@@ -132,6 +139,16 @@ export async function PATCH(req: Request) {
       return NextResponse.json(
         { error: "Object not found — upload did not complete" },
         { status: 404 }
+      );
+    }
+
+    const confirmedMedia = info.contentType ? validateContentType(info.contentType) : null;
+    const expectedKind = key.startsWith("video/") ? "video" : "image";
+    if (!confirmedMedia || confirmedMedia.kind !== expectedKind || info.size > confirmedMedia.maxBytes) {
+      await deleteObject(key).catch(() => {});
+      return NextResponse.json(
+        { error: "Uploaded file failed server type or size verification." },
+        { status: 415 }
       );
     }
 

@@ -4,9 +4,12 @@ import { prisma } from "@/lib/prisma";
 import { generateSixDigitOtp } from "@/lib/tokens";
 import { sendLoginOtpEmail } from "@/lib/mailer";
 import { extractMetaFromHeaders, isIpBlocked, recordSecurityEvent } from "@/lib/security";
+import { enforceSecurityRateLimit } from "@/lib/rate-limit";
+import { detectAutomatedBot } from "@/lib/bot-guard";
 
 // POST /api/auth/login-otp — validate password & email verification, then send 6-digit OTP
 export async function POST(req: Request) {
+  let release = () => {};
   try {
     const meta = extractMetaFromHeaders(req.headers);
     if (await isIpBlocked(meta.ipAddress)) {
@@ -16,7 +19,13 @@ export async function POST(req: Request) {
       );
     }
 
-    const { email, password } = await req.json();
+    const body = await req.json();
+    const bot = detectAutomatedBot(req, body);
+    if (bot.blocked) {
+      return NextResponse.json({ error: "Automated requests are not allowed." }, { status: 400 });
+    }
+    const email = body?.email;
+    const password = body?.password;
 
     if (!email || !password) {
       return NextResponse.json(
@@ -26,6 +35,14 @@ export async function POST(req: Request) {
     }
 
     const cleanEmail = String(email).trim().toLowerCase();
+    const rl = enforceSecurityRateLimit({
+      tier: "login",
+      endpoint: "POST /api/auth/login-otp",
+      ip: meta.ipAddress,
+      accountKey: cleanEmail,
+    });
+    if (!rl.allowed) return rl.response!;
+    release = rl.release;
     const user = await prisma.user.findUnique({
       where: { email: cleanEmail },
     });
@@ -110,5 +127,7 @@ export async function POST(req: Request) {
       { error: "Could not send verification code. Please check SMTP configuration." },
       { status: 500 }
     );
+  } finally {
+    release();
   }
 }
