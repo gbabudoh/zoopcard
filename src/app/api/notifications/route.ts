@@ -50,7 +50,15 @@ export async function GET() {
       approvalStatus: a.status,
     }));
 
-    const notifItems = notifs.map((n) => {
+    const seenFollowActors = new Set<string>();
+    const dedupedNotifs = notifs.filter((n) => {
+      if (n.type !== "FOLLOW") return true;
+      if (seenFollowActors.has(n.actor.id)) return false;
+      seenFollowActors.add(n.actor.id);
+      return true;
+    });
+
+    const notifItems = dedupedNotifs.map((n) => {
       const kindMap: Record<string, "like" | "rezoop" | "follow" | "mention" | "reply"> = {
         LIKE: "like",
         REZOOP: "rezoop",

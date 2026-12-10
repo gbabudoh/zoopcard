@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { logAudit, requireAdminApi } from "@/lib/admin-auth";
+import { ONLINE_WINDOW_MS, isUserOnline } from "@/lib/presence";
 
 export async function GET(req: Request) {
   const { errorResponse } = await requireAdminApi("MANAGE_USERS");
@@ -11,10 +12,13 @@ export async function GET(req: Request) {
     const q = searchParams.get("q")?.trim() ?? "";
     const status = searchParams.get("status");
 
-    const users = await prisma.user.findMany({
+    const onlineSince = new Date(Date.now() - ONLINE_WINDOW_MS);
+
+    const rows = await prisma.user.findMany({
       where: {
         role: "USER",
         ...(status === "ACTIVE" || status === "SUSPENDED" ? { status } : {}),
+        ...(status === "ONLINE" ? { lastActiveAt: { gte: onlineSince } } : {}),
         ...(q
           ? {
               OR: [
@@ -25,7 +29,7 @@ export async function GET(req: Request) {
             }
           : {}),
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ lastActiveAt: "desc" }, { createdAt: "desc" }],
       take: 100,
       select: {
         id: true,
@@ -37,12 +41,33 @@ export async function GET(req: Request) {
         emailVerified: true,
         role: true,
         status: true,
+        lastActiveAt: true,
+        lastLoginLocation: true,
+        lastLoginIp: true,
+        showOnlineStatus: true,
         createdAt: true,
+        securityEvents: {
+          orderBy: { createdAt: "desc" },
+          take: 5,
+          select: {
+            id: true,
+            eventType: true,
+            ipAddress: true,
+            country: true,
+            city: true,
+            createdAt: true,
+          },
+        },
         _count: {
           select: { zoops: true, cards: true, followers: true },
         },
       },
     });
+
+    const users = rows.map((u) => ({
+      ...u,
+      isOnline: isUserOnline(true, u.lastActiveAt),
+    }));
 
     return NextResponse.json({ users });
   } catch (error) {

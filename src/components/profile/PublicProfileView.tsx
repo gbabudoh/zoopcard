@@ -1,0 +1,280 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Calendar, CheckCircle2, Loader2, Mail } from "lucide-react";
+import ZoopCard from "@/components/zoop/ZoopCard";
+import FollowListModal from "@/components/profile/FollowListModal";
+import FollowButton from "@/components/profile/FollowButton";
+import type { ZoopData } from "@/types";
+
+interface PublicProfile {
+  id: string;
+  username: string;
+  displayName: string;
+  bio: string;
+  avatar: string | null;
+  coverImage: string | null;
+  verified: boolean;
+  isOnline?: boolean;
+  createdAt: string;
+  followers: number;
+  following: number;
+  zoopCount: number;
+  isFollowing: boolean;
+  followsYou?: boolean;
+  isSelf: boolean;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function formatJoined(iso: string): string {
+  const d = new Date(iso);
+  return `Joined ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+export default function PublicProfileView({ username }: { username: string }) {
+  const [profile, setProfile] = useState<PublicProfile | null>(null);
+  const [zoops, setZoops] = useState<ZoopData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [followModal, setFollowModal] = useState<"following" | "followers" | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/users/${encodeURIComponent(username)}`)
+      .then(async (res) => {
+        if (res.status === 404) return { notFound: true };
+        if (!res.ok) {
+          const payload = await res.json().catch(() => null);
+          throw new Error(payload?.error ?? "Unable to load profile right now.");
+        }
+        return res.json();
+      })
+      .then((data) => {
+        if (cancelled) return;
+        if (data?.profile) {
+          setProfile(data.profile);
+          setZoops(Array.isArray(data.zoops) ? data.zoops : []);
+          setLoadError(null);
+        }
+      })
+      .catch((err: Error) => {
+        if (!cancelled) setLoadError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [username]);
+
+  if (loading) {
+    return (
+      <div className="p-12 flex items-center justify-center gap-2 text-sm text-muted">
+        <Loader2 className="w-4 h-4 animate-spin" />
+        Loading profile...
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="p-12 text-center space-y-3">
+        <p className="text-sm font-semibold text-text-primary">{loadError}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="px-4 py-1.5 rounded-full bg-cta-dark text-cta-dark-text text-xs font-semibold hover:bg-cta-dark-hover cursor-pointer"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="p-12 text-center space-y-2">
+        <p className="text-sm font-semibold text-text-primary">Account not found</p>
+        <Link href="/explore" className="text-xs font-semibold text-accent hover:underline">
+          Browse Explore
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pb-20 lg:pb-6">
+      <header className="sticky top-0 z-40 bg-card/85 backdrop-blur-md border-b border-border px-4 h-14 flex items-center gap-4">
+        <Link
+          href="/"
+          aria-label="Back to home"
+          className="p-2 -ml-2 rounded-full text-text-primary hover:bg-subtle transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </Link>
+        <div className="min-w-0">
+          <div className="flex items-center gap-1">
+            <h1 className="text-base font-bold text-text-primary truncate">
+              {profile.displayName}
+            </h1>
+            {profile.verified && <CheckCircle2 className="w-4 h-4 text-accent flex-shrink-0" />}
+          </div>
+          <p className="text-xs text-muted">
+            {profile.zoopCount} Zoop
+          </p>
+        </div>
+      </header>
+
+      {/* Cover Banner */}
+      <div className="h-36 sm:h-44 bg-subtle border-b border-border relative overflow-hidden">
+        {profile.coverImage ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={profile.coverImage} alt="Profile cover" className="w-full h-full object-cover" />
+        ) : (
+          <div className="absolute inset-0 opacity-40 bg-[radial-gradient(circle_at_20%_30%,var(--accent-tint)_0%,transparent_55%)]" />
+        )}
+      </div>
+
+      {/* Info */}
+      <div className="px-4 pb-4 border-b border-border">
+        <div className="flex items-end justify-between -mt-10 sm:-mt-12 mb-3 relative z-10">
+          <div className="relative w-20 h-20 sm:w-24 sm:h-24">
+            <div className="w-full h-full rounded-full bg-cta-dark text-cta-dark-text border-4 border-card overflow-hidden flex items-center justify-center text-2xl font-bold">
+              {profile.avatar ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={profile.avatar} alt={profile.displayName} className="w-full h-full object-cover" />
+              ) : (
+                profile.displayName.charAt(0).toUpperCase()
+              )}
+            </div>
+            {profile.isOnline && (
+              <span
+                title="Online"
+                aria-label="Online"
+                className="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-emerald-500 ring-3 ring-card"
+              />
+            )}
+          </div>
+
+          <div className="pb-1 flex items-center gap-2">
+            {profile.isSelf ? (
+              <Link
+                href="/profile"
+                className="px-4 py-1.5 rounded-full text-xs font-semibold bg-subtle border border-border text-text-primary hover:border-text-muted/50 transition-colors"
+              >
+                Edit profile
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href={`/messages?with=${encodeURIComponent(profile.id)}`}
+                  aria-label={`Message ${profile.displayName}`}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-subtle border border-border text-text-primary hover:border-accent hover:text-accent transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  Message
+                </Link>
+                <FollowButton
+                  userId={profile.id}
+                  initialFollowing={profile.isFollowing}
+                  onToggle={(next) =>
+                    setProfile((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            isFollowing: next,
+                            followers: Math.max(0, prev.followers + (next ? 1 : -1)),
+                          }
+                        : prev
+                    )
+                  }
+                />
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="mb-2.5">
+          <div className="flex items-center gap-1.5">
+            <h2 className="text-xl font-bold tracking-tight text-text-primary">
+              {profile.displayName}
+            </h2>
+            {profile.verified && <CheckCircle2 className="w-4 h-4 text-accent" />}
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="text-sm text-muted">@{profile.username}</p>
+            {profile.isOnline && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Online
+              </span>
+            )}
+            {profile.followsYou && (
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-subtle border border-border text-muted">
+                Follows you
+              </span>
+            )}
+          </div>
+        </div>
+
+        {profile.bio && (
+          <p className="text-[15px] text-text-primary leading-relaxed mb-3">{profile.bio}</p>
+        )}
+
+        <div className="text-xs text-muted mb-3">
+          <span className="inline-flex items-center gap-1">
+            <Calendar className="w-3.5 h-3.5" />
+            {formatJoined(profile.createdAt)}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-4 text-sm">
+          <button
+            type="button"
+            onClick={() => setFollowModal("following")}
+            className="hover:underline cursor-pointer"
+          >
+            <strong className="font-bold text-text-primary">{profile.following}</strong>{" "}
+            <span className="text-muted">Following</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setFollowModal("followers")}
+            className="hover:underline cursor-pointer"
+          >
+            <strong className="font-bold text-text-primary">{profile.followers}</strong>{" "}
+            <span className="text-muted">Followers</span>
+          </button>
+        </div>
+      </div>
+
+      {zoops.length > 0 ? (
+        <div className="divide-y divide-border">
+          {zoops.map((zoop) => (
+            <div key={zoop.id} className="p-4">
+              <ZoopCard zoop={zoop} />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="p-12 text-center">
+          <p className="text-sm font-semibold text-text-primary">No Zoop yet</p>
+          <p className="text-xs text-muted mt-1">
+            @{profile.username} hasn&apos;t posted any Zoop yet.
+          </p>
+        </div>
+      )}
+
+      {followModal && (
+        <FollowListModal
+          userId={profile.id}
+          mode={followModal}
+          onClose={() => setFollowModal(null)}
+        />
+      )}
+    </div>
+  );
+}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2, PenSquare } from "lucide-react";
+import Link from "next/link";
+import { Compass, Loader2, PenSquare } from "lucide-react";
 import ComposeZoop from "@/components/zoop/ComposeZoop";
 import ZoopCard from "@/components/zoop/ZoopCard";
 import ThemeToggle from "@/components/layout/ThemeToggle";
@@ -19,6 +20,27 @@ export default function HomeFeed() {
   const [activeTab, setActiveTab] = useState<FeedTab>("for-you");
   const [zoops, setZoops] = useState<ZoopData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [followingCount, setFollowingCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    function loadCount() {
+      fetch("/api/profile")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!cancelled && typeof data?.profile?.following === "number") {
+            setFollowingCount(data.profile.following);
+          }
+        })
+        .catch(() => {});
+    }
+    loadCount();
+    window.addEventListener("zoopcard-follow-change", loadCount);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("zoopcard-follow-change", loadCount);
+    };
+  }, []);
 
   const reloadFeed = useCallback(async (tab: FeedTab) => {
     try {
@@ -39,19 +61,24 @@ export default function HomeFeed() {
     const url =
       activeTab === "following" ? "/api/zoops?limit=30&tab=following" : "/api/zoops?limit=30";
 
-    fetch(url)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && Array.isArray(data?.items)) {
-          setZoops(data.items);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+    function load() {
+      fetch(url)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!cancelled && Array.isArray(data?.items)) {
+            setZoops(data.items);
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    }
 
+    load();
+    window.addEventListener("zoopcard-follow-change", load);
     return () => {
       cancelled = true;
+      window.removeEventListener("zoopcard-follow-change", load);
     };
   }, [activeTab]);
 
@@ -73,17 +100,26 @@ export default function HomeFeed() {
     <div className="pb-20 lg:pb-6">
       {/* Header */}
       <header className="sticky top-0 z-40 bg-card/85 backdrop-blur-md border-b border-border">
-        {/* Mobile logo & theme toggle */}
+        {/* Mobile logo, explore & theme toggle */}
         <div className="lg:hidden flex items-center justify-between px-4 h-12 border-b border-border/60">
-          <div className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center">
               <span className="text-white font-bold text-xs">Z</span>
             </div>
             <span className="text-base font-bold tracking-tight text-text-primary">
               zoopcard
             </span>
+          </Link>
+          <div className="flex items-center gap-1.5">
+            <Link
+              href="/explore"
+              aria-label="Explore"
+              className="p-2 rounded-full text-muted hover:text-text-primary hover:bg-subtle transition-colors"
+            >
+              <Compass className="w-4 h-4" />
+            </Link>
+            <ThemeToggle variant="compact" />
           </div>
-          <ThemeToggle variant="compact" />
         </div>
 
         {/* Feed Tabs */}
@@ -102,7 +138,9 @@ export default function HomeFeed() {
                     : "font-medium text-muted border-transparent hover:text-text-primary"
                 }`}
               >
-                {tab.label}
+                {tab.id === "following" && followingCount !== null && followingCount > 0
+                  ? `${tab.label} (${followingCount})`
+                  : tab.label}
               </button>
             );
           })}
@@ -110,7 +148,7 @@ export default function HomeFeed() {
       </header>
 
       {/* Compose */}
-      <div className="p-4 border-b border-border">
+      <div className="p-3 sm:p-4 border-b border-border">
         <ComposeZoop onPosted={() => reloadFeed(activeTab)} />
       </div>
 
@@ -134,11 +172,13 @@ export default function HomeFeed() {
             <PenSquare className="w-5 h-5" />
           </div>
           <p className="text-sm font-semibold text-text-primary">
-            {activeTab === "following" ? "No zoops from Following yet" : "No zoops yet"}
+            {activeTab === "following" ? "No Zoop from Following yet" : "No Zoop yet"}
           </p>
           <p className="text-xs text-muted mt-1 max-w-xs mx-auto leading-relaxed">
             {activeTab === "following"
-              ? "Follow people in Explore or post your first zoop above."
+              ? followingCount && followingCount > 0
+                ? `You follow ${followingCount} ${followingCount === 1 ? "person" : "people"}, and they haven't posted a zoop yet.`
+                : "Follow people in Explore or post your first zoop above."
               : "Be the first to post a zoop above and start the conversation."}
           </p>
         </div>

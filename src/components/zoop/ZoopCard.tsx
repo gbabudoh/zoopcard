@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Heart,
   MessageSquare,
@@ -14,7 +15,12 @@ import {
   Check,
   Send,
   Loader2,
+  Flag,
+  X,
 } from "lucide-react";
+import { VIOLATION_RULES, type ViolationCategoryKey } from "@/lib/safety";
+import { extractVideoLinksFromText } from "@/lib/video-embed";
+import VideoEmbedCard from "@/components/zoop/VideoEmbedCard";
 import type { CardData, ZoopData } from "@/types";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -100,6 +106,13 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
   const [replyText, setReplyText] = useState("");
   const [postingReply, setPostingReply] = useState(false);
   const [replyNotice, setReplyNotice] = useState<{ kind: "info" | "error"; text: string } | null>(null);
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportCategory, setReportCategory] = useState<ViolationCategoryKey>("HARASSMENT");
+  const [reportDetails, setReportDetails] = useState("");
+  const [submittingReport, setSubmittingReport] = useState(false);
+  const [reportSubmitted, setReportSubmitted] = useState(false);
 
   async function toggleRail() {
     const nextOpen = !railOpen;
@@ -278,6 +291,34 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
     }
   }
 
+  async function handleSubmitReport(e: React.FormEvent) {
+    e.preventDefault();
+    if (submittingReport) return;
+    setSubmittingReport(true);
+    try {
+      const res = await fetch("/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          zoopId: zoop.id,
+          targetUserId: zoop.author.id,
+          category: reportCategory,
+          details: reportDetails,
+        }),
+      });
+      if (res.ok) {
+        setReportSubmitted(true);
+        setReportDetails("");
+        setTimeout(() => {
+          setReportOpen(false);
+          setReportSubmitted(false);
+        }, 1600);
+      }
+    } finally {
+      setSubmittingReport(false);
+    }
+  }
+
   return (
     <article className="bg-card border border-border rounded-2xl p-4 hover:border-text-muted/50 transition-colors group">
       {/* Re-zoop indicator */}
@@ -290,8 +331,8 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
 
       <div className="flex gap-3">
         {/* Avatar */}
-        <div className="flex-shrink-0">
-          <div className="w-11 h-11 rounded-full bg-subtle border border-border flex items-center justify-center text-text-primary font-bold text-sm cursor-pointer hover:opacity-90 transition-opacity">
+        <Link href={`/u/${zoop.author.username}`} className="flex-shrink-0">
+          <div className="w-11 h-11 rounded-full bg-subtle border border-border overflow-hidden flex items-center justify-center text-text-primary font-bold text-sm cursor-pointer hover:opacity-90 transition-opacity">
             {zoop.author.avatar ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={zoop.author.avatar} alt="" className="w-full h-full rounded-full object-cover" />
@@ -299,16 +340,19 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
               zoop.author.displayName.charAt(0).toUpperCase()
             )}
           </div>
-        </div>
+        </Link>
 
         {/* Content */}
         <div className="flex-1 min-w-0">
           {/* Header */}
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="font-bold text-sm truncate hover:underline cursor-pointer">
+              <Link
+                href={`/u/${zoop.author.username}`}
+                className="font-bold text-sm truncate hover:underline cursor-pointer"
+              >
                 {zoop.author.displayName}
-              </span>
+              </Link>
               {zoop.author.verified && (
                 <svg className="w-4 h-4 text-accent flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -320,20 +364,50 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
                 <RelativeTime dateStr={zoop.createdAt} />
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 relative">
               <CardTypeBadge type={zoop.cardType} />
               <button
                 type="button"
+                onClick={() => setMenuOpen((prev) => !prev)}
                 aria-label="More options"
-                className="text-muted hover:text-foreground p-1 rounded-lg hover:bg-subtle opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                className="text-muted hover:text-foreground p-1 rounded-lg hover:bg-subtle opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer"
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>
+
+              {menuOpen && (
+                <div className="absolute top-full right-0 mt-1 w-44 bg-card border border-border rounded-xl shadow-lg py-1 z-20">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setReportOpen(true);
+                    }}
+                    className="w-full px-3 py-2 text-left text-xs font-medium text-badge-closed-text hover:bg-subtle flex items-center gap-2 cursor-pointer"
+                  >
+                    <Flag className="w-3.5 h-3.5" />
+                    Report violation
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Body */}
           <p className="text-[15px] leading-relaxed mb-3 whitespace-pre-wrap">{zoop.content}</p>
+
+          {/* Video Link Embeds */}
+          {(() => {
+            const embeds = extractVideoLinksFromText(zoop.content);
+            if (embeds.length === 0) return null;
+            return (
+              <div className="space-y-2 mb-3">
+                {embeds.map((embed) => (
+                  <VideoEmbedCard key={embed.embedUrl} embed={embed} />
+                ))}
+              </div>
+            );
+          })()}
 
           {/* Media */}
           {zoop.media.length > 0 && (
@@ -537,6 +611,99 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
           )}
         </div>
       </div>
+
+      {/* Report Violation Modal */}
+      {reportOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Report violation"
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-md bg-card border border-border rounded-2xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Flag className="w-4 h-4 text-badge-closed-text" />
+                <h3 className="text-sm font-bold text-text-primary">Report Violation</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReportOpen(false)}
+                aria-label="Close"
+                className="p-1 rounded-full text-muted hover:text-text-primary hover:bg-subtle cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {reportSubmitted ? (
+              <div className="p-6 text-center space-y-2">
+                <Check className="w-8 h-8 text-badge-open-text mx-auto" />
+                <p className="text-sm font-bold text-text-primary">Report submitted</p>
+                <p className="text-xs text-muted">
+                  Our moderation team will review this against zoopcard&apos;s safety policies.
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitReport} className="p-4 space-y-3">
+                <p className="text-xs text-muted">
+                  Select the policy category this zoop violates:
+                </p>
+                <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                  {VIOLATION_RULES.map((rule) => (
+                    <label
+                      key={rule.category}
+                      className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-colors ${
+                        reportCategory === rule.category
+                          ? "bg-accent-tint border-accent"
+                          : "bg-subtle border-border hover:border-text-muted/50"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`report-${zoop.id}`}
+                        checked={reportCategory === rule.category}
+                        onChange={() => setReportCategory(rule.category)}
+                        className="mt-0.5 accent-[var(--accent-primary)]"
+                      />
+                      <div>
+                        <p className="text-xs font-bold text-text-primary">{rule.label}</p>
+                        <p className="text-[11px] text-muted leading-snug">{rule.summary}</p>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+
+                <textarea
+                  value={reportDetails}
+                  onChange={(e) => setReportDetails(e.target.value)}
+                  placeholder="Optional context for reviewers..."
+                  maxLength={500}
+                  rows={2}
+                  className="w-full px-3 py-2 rounded-xl bg-subtle border border-border text-xs text-text-primary resize-none focus:outline-none focus:bg-card focus:border-accent"
+                />
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setReportOpen(false)}
+                    className="px-3.5 py-1.5 rounded-full bg-subtle border border-border text-xs font-medium text-text-primary cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingReport}
+                    className="px-4 py-1.5 rounded-full bg-cta-dark hover:bg-cta-dark-hover text-cta-dark-text text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    {submittingReport ? "Submitting..." : "Submit Report"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </article>
   );
 }

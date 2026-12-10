@@ -143,9 +143,19 @@ body {
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
 }
 
-/* Smooth scrolling */
+/* Smooth scrolling & fast mobile taps */
 html {
   scroll-behavior: smooth;
+  touch-action: manipulation;
+}
+
+/* Hide horizontal scrollbars on mobile tab bars */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Custom scrollbar */

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import NotificationsView from "@/components/notifications/NotificationsView";
 
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function NotificationsPage() {
-  return <NotificationsView />;
+  return (
+    <Suspense fallback={<div className="p-12 text-center text-sm text-muted">Loading...</div>}>
+      <NotificationsView />
+    </Suspense>
+  );
 }

@@ -3,10 +3,19 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { generateSixDigitOtp } from "@/lib/tokens";
 import { sendLoginOtpEmail } from "@/lib/mailer";
+import { extractMetaFromHeaders, isIpBlocked, recordSecurityEvent } from "@/lib/security";
 
 // POST /api/auth/login-otp — validate password & email verification, then send 6-digit OTP
 export async function POST(req: Request) {
   try {
+    const meta = extractMetaFromHeaders(req.headers);
+    if (await isIpBlocked(meta.ipAddress)) {
+      return NextResponse.json(
+        { error: "Access from your IP address has been restricted." },
+        { status: 403 }
+      );
+    }
+
     const { email, password } = await req.json();
 
     if (!email || !password) {
@@ -44,6 +53,14 @@ export async function POST(req: Request) {
 
     const passwordMatch = await bcrypt.compare(String(password), user.passwordHash);
     if (!passwordMatch) {
+      await recordSecurityEvent({
+        userId: user.id,
+        email: user.email,
+        eventType: "LOGIN_FAILED",
+        meta,
+        baseRisk: 25,
+        aiSummary: "Invalid password before OTP step",
+      });
       return NextResponse.json(
         { error: "Invalid email or password." },
         { status: 401 }
@@ -76,6 +93,14 @@ export async function POST(req: Request) {
       to: user.email,
       displayName: user.displayName,
       code,
+    });
+
+    await recordSecurityEvent({
+      userId: user.id,
+      email: user.email,
+      eventType: "OTP_REQUESTED",
+      meta,
+      aiSummary: "6-digit login OTP dispatched",
     });
 
     return NextResponse.json({ otpSent: true });

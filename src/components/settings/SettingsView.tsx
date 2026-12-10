@@ -92,6 +92,9 @@ export default function SettingsView() {
 
   // Privacy & Card defaults
   const [defaultCardType, setDefaultCardType] = useState<CardType>("OPEN");
+  const [dmPolicy, setDmPolicy] = useState<"MUTUALS" | "FOLLOWING" | "EVERYONE">("MUTUALS");
+  const [savingDmPolicy, setSavingDmPolicy] = useState(false);
+  const [showOnlineStatus, setShowOnlineStatus] = useState(true);
   const [approveClosedReplies, setApproveClosedReplies] = useState(true);
   const [allowCircleRezoop, setAllowCircleRezoop] = useState(false);
   const [privateAccount, setPrivateAccount] = useState(false);
@@ -118,6 +121,16 @@ export default function SettingsView() {
       .then((data) => {
         if (!cancelled && data?.profile) {
           setDisplayName(data.profile.displayName ?? "");
+          if (
+            data.profile.dmPolicy === "MUTUALS" ||
+            data.profile.dmPolicy === "FOLLOWING" ||
+            data.profile.dmPolicy === "EVERYONE"
+          ) {
+            setDmPolicy(data.profile.dmPolicy);
+          }
+          if (typeof data.profile.showOnlineStatus === "boolean") {
+            setShowOnlineStatus(data.profile.showOnlineStatus);
+          }
           setUsername(data.profile.username ?? "");
           setEmail(data.profile.email ?? "");
         }
@@ -314,7 +327,7 @@ export default function SettingsView() {
                     Deactivate account
                   </p>
                   <p className="text-xs text-muted">
-                    Temporarily hide your profile, zoops, and card-rails.
+                    Temporarily hide your profile, zoop, and card-rails.
                   </p>
                 </div>
                 {confirmDeactivate ? (
@@ -386,7 +399,80 @@ export default function SettingsView() {
               </div>
             </div>
 
+            <div className="bg-card border border-border rounded-2xl p-4 space-y-3">
+              <div>
+                <h2 className="text-sm font-bold text-text-primary">Direct Message privacy</h2>
+                <p className="text-xs text-muted mt-0.5">
+                  Control who can message your primary Inbox directly. Others go to Message Requests.
+                </p>
+              </div>
+              <div className="grid sm:grid-cols-3 gap-2.5">
+                {(
+                  [
+                    {
+                      value: "MUTUALS",
+                      label: "Mutuals only",
+                      desc: "Only people who follow you and you follow back",
+                    },
+                    {
+                      value: "FOLLOWING",
+                      label: "People you follow",
+                      desc: "Anyone you follow can message you directly",
+                    },
+                    {
+                      value: "EVERYONE",
+                      label: "Everyone",
+                      desc: "Open inbox (safety filter still protects you)",
+                    },
+                  ] as const
+                ).map((opt) => {
+                  const selected = dmPolicy === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      disabled={savingDmPolicy}
+                      onClick={async () => {
+                        setDmPolicy(opt.value);
+                        setSavingDmPolicy(true);
+                        try {
+                          await fetch("/api/profile", {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ dmPolicy: opt.value }),
+                          });
+                        } finally {
+                          setSavingDmPolicy(false);
+                        }
+                      }}
+                      className={`text-left p-3 rounded-xl border transition-colors cursor-pointer ${
+                        selected
+                          ? "bg-accent-tint border-accent"
+                          : "bg-subtle border-border hover:border-text-muted/50"
+                      }`}
+                    >
+                      <p className="text-xs font-bold text-text-primary">{opt.label}</p>
+                      <p className="text-[11px] text-muted leading-snug mt-0.5">{opt.desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="bg-card border border-border rounded-2xl px-4 divide-y divide-border">
+              <SettingSwitch
+                label="Show my online status"
+                description="Let others see a green indicator when you are active on zoopcard."
+                checked={showOnlineStatus}
+                onChange={async (next) => {
+                  setShowOnlineStatus(next);
+                  await fetch("/api/profile", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ showOnlineStatus: next }),
+                  }).catch(() => {});
+                }}
+              />
               <SettingSwitch
                 label="Require approval for Closed Card replies"
                 description="Hold new replies in your Notifications tab until you approve them."
@@ -407,7 +493,7 @@ export default function SettingsView() {
               />
               <SettingSwitch
                 label="Hide view counts"
-                description="Keep impression counts hidden on your own zoops."
+                description="Keep impression counts hidden on your own zoop."
                 checked={hideViewCounts}
                 onChange={setHideViewCounts}
               />
@@ -431,7 +517,7 @@ export default function SettingsView() {
               onChange={setNotifyMentions}
             />
             <SettingSwitch
-              label="Likes & re-zoops"
+              label="Likes & re-zoop"
               description="Notify me when people like or re-zoop my posts."
               checked={notifyLikes}
               onChange={setNotifyLikes}
@@ -466,10 +552,70 @@ export default function SettingsView() {
               </div>
             </div>
 
+            <div className="bg-card border border-border rounded-2xl p-4 space-y-3">
+              <div>
+                <h2 className="text-sm font-bold text-text-primary">Direct Message privacy</h2>
+                <p className="text-xs text-muted mt-0.5">
+                  Control who can message your primary Inbox directly. Others go to Message Requests.
+                </p>
+              </div>
+              <div className="grid sm:grid-cols-3 gap-2.5">
+                {(
+                  [
+                    {
+                      value: "MUTUALS",
+                      label: "Mutuals only",
+                      desc: "Only people who follow you and you follow back",
+                    },
+                    {
+                      value: "FOLLOWING",
+                      label: "People you follow",
+                      desc: "Anyone you follow can message you directly",
+                    },
+                    {
+                      value: "EVERYONE",
+                      label: "Everyone",
+                      desc: "Open inbox (safety filter still protects you)",
+                    },
+                  ] as const
+                ).map((opt) => {
+                  const selected = dmPolicy === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      disabled={savingDmPolicy}
+                      onClick={async () => {
+                        setDmPolicy(opt.value);
+                        setSavingDmPolicy(true);
+                        try {
+                          await fetch("/api/profile", {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ dmPolicy: opt.value }),
+                          });
+                        } finally {
+                          setSavingDmPolicy(false);
+                        }
+                      }}
+                      className={`text-left p-3 rounded-xl border transition-colors cursor-pointer ${
+                        selected
+                          ? "bg-accent-tint border-accent"
+                          : "bg-subtle border-border hover:border-text-muted/50"
+                      }`}
+                    >
+                      <p className="text-xs font-bold text-text-primary">{opt.label}</p>
+                      <p className="text-[11px] text-muted leading-snug mt-0.5">{opt.desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="bg-card border border-border rounded-2xl px-4 divide-y divide-border">
               <SettingSwitch
                 label="Compact feed density"
-                description="Tighten card padding to fit more zoops on screen at once."
+                description="Tighten card padding to fit more zoop on screen at once."
                 checked={compactDensity}
                 onChange={setCompactDensity}
               />

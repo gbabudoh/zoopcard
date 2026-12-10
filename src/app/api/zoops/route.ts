@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { mediaUrls } from "@/lib/imgproxy";
+import { mediaUrl, mediaUrls } from "@/lib/imgproxy";
 import { isOwnedKey } from "@/lib/s3";
+import { screenTextForViolations } from "@/lib/safety";
+import { analyzeTextWithLocalAi } from "@/lib/ai-capture";
+import { extractMetaFromHeaders, isIpBlocked, recordSecurityEvent } from "@/lib/security";
 
 // GET /api/zoops — fetch live feed
 export async function GET(req: Request) {
@@ -66,7 +69,15 @@ export async function GET(req: Request) {
           content: z.content,
           media: z.media,
           mediaUrls: await mediaUrls(z.media),
-          author: z.author,
+          author: {
+            ...z.author,
+            avatar:
+              z.author.avatar &&
+              !z.author.avatar.startsWith("http") &&
+              !z.author.avatar.startsWith("data:image/")
+                ? await mediaUrl(z.author.avatar)
+                : z.author.avatar,
+          },
           cardType: z.cardType,
           cardCount: z.cardCount,
           likeCount: z.likeCount,
@@ -97,6 +108,11 @@ export async function POST(req: Request) {
     // Hoisted so the narrowing survives inside the callback below.
     const userId = session.user.id;
 
+    const meta = extractMetaFromHeaders(req.headers);
+    if (await isIpBlocked(meta.ipAddress)) {
+      return NextResponse.json({ error: "Your IP address is blocked." }, { status: 403 });
+    }
+
     const { content, cardType, media } = await req.json();
 
     if (!content?.trim()) {
@@ -105,6 +121,14 @@ export async function POST(req: Request) {
 
     if (content.length > 500) {
       return NextResponse.json({ error: "Content exceeds 500 characters" }, { status: 400 });
+    }
+
+    const safety = screenTextForViolations(content);
+    if (safety.blocked) {
+      return NextResponse.json(
+        { error: safety.reason ?? "Content violates platform safety policy." },
+        { status: 422 }
+      );
     }
 
     // Only keys this user actually uploaded may be attached, so a caller
@@ -136,6 +160,78 @@ export async function POST(req: Request) {
           },
         },
       },
+    });
+
+    const mentionMatches = Array.from(content.matchAll(/@([a-zA-Z0-9_]+)/g)).map((m) =>
+      String(m[1]).toLowerCase()
+    );
+    const uniqueMentions = Array.from(new Set(mentionMatches));
+    if (uniqueMentions.length > 0) {
+      const mentionedUsers = await prisma.user.findMany({
+        where: {
+          username: { in: uniqueMentions },
+          id: { not: userId },
+          status: "ACTIVE",
+        },
+        select: { id: true },
+      });
+      if (mentionedUsers.length > 0) {
+        await prisma.notification.createMany({
+          data: mentionedUsers.map((u) => ({
+            type: "MENTION",
+            recipientId: u.id,
+            actorId: userId,
+            zoopId: zoop.id,
+          })),
+        });
+      }
+    }
+
+    const recentUserZoops = await prisma.zoop.findMany({
+      where: { authorId: userId },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+      select: { content: true },
+    });
+    const aiCapture = analyzeTextWithLocalAi(
+      content.trim(),
+      recentUserZoops.map((z) => z.content)
+    );
+
+    if (safety.flagged && safety.category) {
+      await prisma.violationReport.create({
+        data: {
+          reporterId: userId,
+          targetUserId: userId,
+          zoopId: zoop.id,
+          category: safety.category,
+          severity: safety.severity ?? "MEDIUM",
+          status: "OPEN",
+          details: `SYSTEM AUTO-FLAG: Matched terms (${safety.matchedTerms.join(", ")})`,
+        },
+      });
+    } else if (aiCapture.riskScore >= 55 && aiCapture.categories[0]) {
+      await prisma.violationReport.create({
+        data: {
+          reporterId: userId,
+          targetUserId: userId,
+          zoopId: zoop.id,
+          category: aiCapture.categories[0],
+          severity: aiCapture.riskScore >= 75 ? "HIGH" : "MEDIUM",
+          status: "OPEN",
+          details: `LOCAL AI CAPTURE: ${aiCapture.summary}`,
+        },
+      });
+    }
+
+    await recordSecurityEvent({
+      userId,
+      eventType: aiCapture.riskScore >= 40 ? "AI_RISK_CAPTURED" : "ZOOP_POSTED",
+      meta,
+      baseRisk: aiCapture.riskScore,
+      aiSummary: aiCapture.summary,
+      aiSignals: aiCapture.signals,
+      metadata: `zoopId=${zoop.id}`,
     });
 
     return NextResponse.json(

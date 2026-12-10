@@ -98,7 +98,7 @@ export default function BookmarksView() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search your saved zoops..."
+              placeholder="Search your saved zoop..."
               aria-label="Search bookmarks"
               className="w-full pl-10 pr-9 py-2 rounded-full bg-subtle border border-border text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:bg-card focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
             />
@@ -169,7 +169,7 @@ export default function BookmarksView() {
             <Bookmark className="w-5 h-5" />
           </div>
           <p className="text-sm font-semibold text-text-primary">
-            {savedZoops.length === 0 ? "Save zoops for later" : "No matching bookmarks"}
+            {savedZoops.length === 0 ? "Save Zoop for later" : "No matching bookmarks"}
           </p>
           <p className="text-xs text-muted mt-1 max-w-xs mx-auto leading-relaxed">
             {savedZoops.length === 0

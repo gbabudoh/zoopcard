@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Search,
@@ -11,6 +12,7 @@ import {
   Loader2,
 } from "lucide-react";
 import ZoopCard from "@/components/zoop/ZoopCard";
+import FollowButton from "@/components/profile/FollowButton";
 import type { CardType, ZoopData } from "@/types";
 
 type SearchTab = "top" | "latest" | "people" | "open" | "media";
@@ -155,27 +157,6 @@ export default function SearchView({ initialQuery = "" }: { initialQuery?: strin
     writeRecentSearches(recentSearches.filter((r) => r !== term));
   }
 
-  async function toggleFollow(userId: string) {
-    setPeople((prev) =>
-      prev.map((p) => (p.id === userId ? { ...p, following: !p.following } : p))
-    );
-    try {
-      const res = await fetch("/api/follows", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ targetUserId: userId }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setPeople((prev) =>
-          prev.map((p) => (p.id === userId ? { ...p, following: !!data.following } : p))
-        );
-      }
-    } catch {
-      // Ignore network errors.
-    }
-  }
-
   const matchedZoops = useMemo(() => {
     const filtered = zoops.filter((z) => {
       if (activeTab === "open" && z.cardType !== "OPEN") return false;
@@ -221,7 +202,7 @@ export default function SearchView({ initialQuery = "" }: { initialQuery?: strin
                 setQuery(val);
                 if (val.trim()) setLoading(true);
               }}
-              placeholder="Search live zoops, @handles, or people..."
+              placeholder="Search live zoop, @handles, or people..."
               aria-label="Search zoopcard"
               autoFocus
               className="w-full pl-10 pr-9 py-2.5 rounded-full bg-subtle border border-border text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:bg-card focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
@@ -241,7 +222,7 @@ export default function SearchView({ initialQuery = "" }: { initialQuery?: strin
 
         {/* Result Tabs */}
         {trimmedQuery && (
-          <nav aria-label="Search result categories" className="flex items-center px-2 overflow-x-auto">
+          <nav aria-label="Search result categories" className="flex items-center px-1 sm:px-2 overflow-x-auto no-scrollbar">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -249,7 +230,7 @@ export default function SearchView({ initialQuery = "" }: { initialQuery?: strin
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex-1 min-w-fit px-3 py-3 text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                  className={`flex-1 min-w-fit px-2.5 sm:px-3 py-3 text-[13px] sm:text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
                     isActive
                       ? "font-bold text-text-primary border-accent"
                       : "font-medium text-muted border-transparent hover:text-text-primary"
@@ -308,7 +289,7 @@ export default function SearchView({ initialQuery = "" }: { initialQuery?: strin
             <div className="p-12 text-center">
               <p className="text-sm font-semibold text-text-primary">Search zoopcard</p>
               <p className="text-xs text-muted mt-1">
-                Find people, zoops, and #hashtags across the platform.
+                Find people, zoop, and #hashtags across the platform.
               </p>
             </div>
           )}
@@ -373,9 +354,9 @@ export default function SearchView({ initialQuery = "" }: { initialQuery?: strin
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0">
+                        <Link href={`/u/${person.username}`} className="min-w-0">
                           <div className="flex items-center gap-1">
-                            <p className="text-sm font-bold text-text-primary truncate">
+                            <p className="text-sm font-bold text-text-primary truncate hover:underline">
                               {person.displayName}
                             </p>
                             {person.verified && (
@@ -385,18 +366,16 @@ export default function SearchView({ initialQuery = "" }: { initialQuery?: strin
                           <p className="text-xs text-muted truncate">
                             @{person.username} · {person.followersCount} followers
                           </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => toggleFollow(person.id)}
-                          className={`text-xs font-semibold px-3.5 py-1.5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${
-                            person.following
-                              ? "bg-subtle text-text-primary border border-border hover:border-text-muted/50"
-                              : "bg-cta-dark text-cta-dark-text hover:bg-cta-dark-hover"
-                          }`}
-                        >
-                          {person.following ? "Following" : "Follow"}
-                        </button>
+                        </Link>
+                        <FollowButton
+                          userId={person.id}
+                          initialFollowing={person.following}
+                          onToggle={(next) =>
+                            setPeople((prev) =>
+                              prev.map((p) => (p.id === person.id ? { ...p, following: next } : p))
+                            )
+                          }
+                        />
                       </div>
                       {person.bio && (
                         <p className="text-sm text-text-primary mt-1 leading-relaxed">{person.bio}</p>

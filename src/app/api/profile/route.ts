@@ -1,7 +1,20 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { mediaUrls } from "@/lib/imgproxy";
+import { mediaUrl, mediaUrls } from "@/lib/imgproxy";
+import { isOwnedKey } from "@/lib/s3";
+
+async function resolveImageField(value: string | null | undefined): Promise<string | null> {
+  if (!value) return null;
+  if (
+    value.startsWith("http://") ||
+    value.startsWith("https://") ||
+    value.startsWith("data:image/")
+  ) {
+    return value;
+  }
+  return mediaUrl(value);
+}
 
 export async function GET() {
   try {
@@ -19,8 +32,12 @@ export async function GET() {
           username: true,
           displayName: true,
           email: true,
+          avatar: true,
+          coverImage: true,
           bio: true,
           verified: true,
+          dmPolicy: true,
+          showOnlineStatus: true,
           createdAt: true,
           _count: { select: { followers: true, following: true, zoops: true } },
         },
@@ -72,13 +89,21 @@ export async function GET() {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
+    const [avatarUrl, coverUrl] = await Promise.all([
+      resolveImageField(user.avatar),
+      resolveImageField(user.coverImage),
+    ]);
+
     const zoops = await Promise.all(
       myZoops.map(async (z) => ({
         id: z.id,
         content: z.content,
         media: z.media,
         mediaUrls: await mediaUrls(z.media),
-        author: z.author,
+        author: {
+          ...z.author,
+          avatar: await resolveImageField(z.author.avatar),
+        },
         cardType: z.cardType,
         cardCount: z.cardCount,
         likeCount: z.likeCount,
@@ -97,7 +122,10 @@ export async function GET() {
         content: z.content,
         media: z.media,
         mediaUrls: await mediaUrls(z.media),
-        author: z.author,
+        author: {
+          ...z.author,
+          avatar: await resolveImageField(z.author.avatar),
+        },
         cardType: z.cardType,
         cardCount: z.cardCount,
         likeCount: z.likeCount,
@@ -116,8 +144,12 @@ export async function GET() {
         displayName: user.displayName,
         username: user.username,
         email: user.email,
+        avatar: avatarUrl,
+        coverImage: coverUrl,
         bio: user.bio ?? "",
         verified: user.verified,
+        dmPolicy: user.dmPolicy,
+        showOnlineStatus: user.showOnlineStatus,
         createdAt: user.createdAt.toISOString(),
         followers: user._count.followers,
         following: user._count.following,
@@ -140,7 +172,26 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { displayName, username, bio } = await req.json();
+    const { displayName, username, bio, avatar, coverImage, dmPolicy, showOnlineStatus } = await req.json();
+    const validDmPolicy =
+      dmPolicy === "MUTUALS" || dmPolicy === "FOLLOWING" || dmPolicy === "EVERYONE"
+        ? dmPolicy
+        : undefined;
+
+    function isValidImageInput(val: unknown): val is string | null {
+      if (val === null) return true;
+      if (typeof val !== "string" || !val) return false;
+      if (val.startsWith("data:image/")) return val.length <= 2_000_000;
+      if (val.startsWith("https://") || val.startsWith("http://")) return true;
+      return isOwnedKey(val, userId);
+    }
+
+    if (avatar !== undefined && !isValidImageInput(avatar)) {
+      return NextResponse.json({ error: "Invalid avatar image" }, { status: 400 });
+    }
+    if (coverImage !== undefined && !isValidImageInput(coverImage)) {
+      return NextResponse.json({ error: "Invalid cover image" }, { status: 400 });
+    }
 
     let cleanUsername: string | undefined;
     if (typeof username === "string" && username.trim()) {
@@ -177,11 +228,29 @@ export async function PATCH(req: Request) {
           : {}),
         ...(cleanUsername ? { username: cleanUsername.slice(0, 30) } : {}),
         ...(typeof bio === "string" ? { bio: bio.trim().slice(0, 160) } : {}),
+        ...(avatar !== undefined ? { avatar } : {}),
+        ...(coverImage !== undefined ? { coverImage } : {}),
+        ...(validDmPolicy ? { dmPolicy: validDmPolicy } : {}),
+        ...(typeof showOnlineStatus === "boolean" ? { showOnlineStatus } : {}),
       },
-      select: { displayName: true, username: true, bio: true },
+      select: {
+        displayName: true,
+        username: true,
+        bio: true,
+        avatar: true,
+        coverImage: true,
+        dmPolicy: true,
+        showOnlineStatus: true,
+      },
     });
 
-    return NextResponse.json({ profile: updated });
+    return NextResponse.json({
+      profile: {
+        ...updated,
+        avatar: await resolveImageField(updated.avatar),
+        coverImage: await resolveImageField(updated.coverImage),
+      },
+    });
   } catch (error) {
     console.error("Profile PATCH error:", error);
     return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });

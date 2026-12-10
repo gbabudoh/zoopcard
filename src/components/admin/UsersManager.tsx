@@ -27,6 +27,19 @@ interface AdminUserRow {
   emailVerified: string | null;
   role: "USER" | "ADMIN" | "SUPER_ADMIN";
   status: "ACTIVE" | "SUSPENDED";
+  isOnline?: boolean;
+  lastActiveAt?: string | null;
+  lastLoginLocation?: string | null;
+  lastLoginIp?: string | null;
+  showOnlineStatus?: boolean;
+  securityEvents?: {
+    id: string;
+    eventType: string;
+    ipAddress: string;
+    country: string | null;
+    city: string | null;
+    createdAt: string;
+  }[];
   createdAt: string;
   _count: { zoops: number; cards: number; followers: number };
 }
@@ -231,7 +244,7 @@ export default function UsersManager() {
           />
         </div>
 
-        {(["ALL", "ACTIVE", "SUSPENDED"] as const).map((st) => (
+        {(["ALL", "ONLINE", "ACTIVE", "SUSPENDED"] as const).map((st) => (
           <button
             key={st}
             type="button"
@@ -242,7 +255,13 @@ export default function UsersManager() {
                 : "bg-card border border-border text-muted hover:text-text-primary"
             }`}
           >
-            {st === "ALL" ? "All accounts" : st === "ACTIVE" ? "Active" : "Suspended"}
+            {st === "ALL"
+              ? "All accounts"
+              : st === "ONLINE"
+              ? "Online Now"
+              : st === "ACTIVE"
+              ? "Active"
+              : "Suspended"}
           </button>
         ))}
       </div>
@@ -274,6 +293,12 @@ export default function UsersManager() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-bold text-text-primary">{u.displayName}</span>
                     {u.verified && <CheckCircle2 className="w-3.5 h-3.5 text-accent" />}
+                    {u.isOnline && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        Online
+                      </span>
+                    )}
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                         u.status === "ACTIVE"
@@ -294,8 +319,9 @@ export default function UsersManager() {
                     </span>
                   </div>
                   <p className="text-xs text-muted mt-0.5">
-                    @{u.username} · {u.email} · {u._count.zoops} zoops · {u._count.followers}{" "}
+                    @{u.username} · {u.email} · {u._count.zoops} zoop · {u._count.followers}{" "}
                     followers
+                    {u.lastLoginLocation ? ` · ${u.lastLoginLocation}` : ""}
                   </p>
                 </div>
 
@@ -397,7 +423,7 @@ export default function UsersManager() {
                   <p className="text-lg font-bold text-text-primary">
                     {selectedUser._count.zoops}
                   </p>
-                  <p className="text-[11px] text-muted">Zoops</p>
+                  <p className="text-[11px] text-muted">Zoop</p>
                 </div>
                 <div className="bg-subtle border border-border rounded-xl p-3 text-center">
                   <p className="text-lg font-bold text-text-primary">
@@ -421,12 +447,37 @@ export default function UsersManager() {
                   <strong className="text-text-primary">Joined:</strong>{" "}
                   {new Date(selectedUser.createdAt).toUTCString()}
                 </p>
+                <p>
+                  <strong className="text-text-primary">Presence:</strong>{" "}
+                  {selectedUser.isOnline ? "Online now" : "Offline"}
+                  {selectedUser.showOnlineStatus === false ? " (hidden publicly by user)" : ""} ·{" "}
+                  <strong className="text-text-primary">Location:</strong>{" "}
+                  {selectedUser.lastLoginLocation || "Local / Unknown"}
+                  {selectedUser.lastLoginIp ? ` (${selectedUser.lastLoginIp})` : ""}
+                </p>
                 {selectedUser.bio && (
                   <p>
                     <strong className="text-text-primary">Bio:</strong> {selectedUser.bio}
                   </p>
                 )}
               </div>
+
+              {selectedUser.securityEvents && selectedUser.securityEvents.length > 0 && (
+                <div className="bg-subtle border border-border rounded-xl p-3 space-y-2">
+                  <p className="text-xs font-bold text-text-primary">Recent User Activity</p>
+                  <div className="divide-y divide-border/70">
+                    {selectedUser.securityEvents.map((ev) => (
+                      <div key={ev.id} className="py-1.5 flex items-center justify-between gap-2 text-[11px]">
+                        <span className="text-text-primary font-medium">{ev.eventType}</span>
+                        <span className="text-muted truncate">
+                          {ev.city && ev.country ? `${ev.city}, ${ev.country}` : ev.country || "Local"} ·{" "}
+                          {ev.ipAddress} · {new Date(ev.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Account Actions */}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border">

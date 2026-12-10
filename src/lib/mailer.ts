@@ -274,3 +274,59 @@ export async function sendAdminUserEmail(params: {
     }),
   });
 }
+
+export async function sendDirectMessageAlertEmail(params: {
+  to: string;
+  recipientName: string;
+  senderName: string;
+  senderUsername: string;
+  preview: string;
+  conversationUrl: string;
+  isRequest?: boolean;
+}) {
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER) return;
+  const transporter = getTransporter();
+  const label = params.isRequest ? "Message Request" : "Direct Message";
+  const safeSnippet = escapeHtml(params.preview.slice(0, 160));
+
+  const bodyHtml = `
+    <p style="margin:0 0 14px 0;font-size:15px;line-height:1.6;color:#44403C;">
+      Hi ${escapeHtml(params.recipientName)},
+    </p>
+    <p style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:#44403C;">
+      <strong>${escapeHtml(params.senderName)}</strong> (@${escapeHtml(params.senderUsername)}) sent you a ${params.isRequest ? "message request" : "direct message"} on zoopcard:
+    </p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;">
+      <tr>
+        <td bgcolor="#FAF8F5" style="padding:14px 18px;background-color:#FAF8F5;border:1px solid #E6E1DA;border-radius:12px;font-size:14px;line-height:1.55;color:#1C1917;">
+          &ldquo;${safeSnippet}&rdquo;
+        </td>
+      </tr>
+    </table>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        <td align="center" bgcolor="#E05A3A" style="border-radius:9999px;">
+          <a href="${escapeHtml(params.conversationUrl)}" style="display:inline-block;padding:12px 24px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:9999px;">
+            Open in Messages
+          </a>
+        </td>
+      </tr>
+    </table>
+  `;
+
+  await transporter.sendMail({
+    from: `"zoopcard" <${getFromAddress()}>`,
+    to: params.to,
+    subject: `${params.senderName} sent you a ${params.isRequest ? "message request" : "direct message"} on zoopcard`,
+    text: `Hi ${params.recipientName},\n\n${params.senderName} (@${params.senderUsername}) sent you a message on zoopcard:\n"${params.preview}"\n\nReply here: ${params.conversationUrl}\n`,
+    html: renderEmailShell({
+      preheader: `${params.senderName}: ${params.preview.slice(0, 80)}`,
+      badgeText: label,
+      badgeBg: "#FDF0EC",
+      badgeColor: "#E05A3A",
+      heading: params.isRequest ? "New message request" : "New direct message",
+      bodyHtml,
+      footerNote: "You can control who can message you anytime in Settings → Privacy & Cards.",
+    }),
+  });
+}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, TrendingUp, CheckCircle2 } from "lucide-react";
 import { CookieSettingsTrigger } from "@/components/legal/CookieConsentBanner";
+import FollowButton from "@/components/profile/FollowButton";
 
 interface LiveTrend {
   tag: string;
@@ -50,27 +51,6 @@ export default function RightPanel() {
     router.push(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
   }
 
-  async function toggleFollow(userId: string) {
-    setCreators((prev) =>
-      prev.map((c) => (c.id === userId ? { ...c, following: !c.following } : c))
-    );
-    try {
-      const res = await fetch("/api/follows", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ targetUserId: userId }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setCreators((prev) =>
-          prev.map((c) => (c.id === userId ? { ...c, following: !!data.following } : c))
-        );
-      }
-    } catch {
-      // Ignore network errors.
-    }
-  }
-
   return (
     <aside className="sticky top-0 h-screen w-80 py-6 px-4 hidden xl:block overflow-y-auto">
       {/* Search */}
@@ -90,7 +70,7 @@ export default function RightPanel() {
       <div className="bg-card rounded-2xl border border-border p-4 mb-4">
         <h3 className="font-bold text-base flex items-center gap-2 mb-3">
           <TrendingUp className="w-4 h-4 text-accent" />
-          Trending Zoops
+          Trending Zoop
         </h3>
         {!loaded ? (
           <p className="text-xs text-muted">Loading...</p>
@@ -104,14 +84,14 @@ export default function RightPanel() {
               >
                 <p className="font-semibold text-sm text-accent-hover">#{trend.tag}</p>
                 <p className="text-xs text-muted">
-                  {trend.count} {trend.count === 1 ? "zoop" : "zoops"}
+                  {trend.count} zoop
                 </p>
               </Link>
             ))}
           </div>
         ) : (
           <p className="text-xs text-muted leading-relaxed">
-            No trending hashtags yet. Use #hashtags in your zoops to surface topics here.
+            No trending hashtags yet. Use #hashtags in your zoop to surface topics here.
           </p>
         )}
       </div>
@@ -125,27 +105,32 @@ export default function RightPanel() {
           <div className="space-y-3">
             {creators.map((user) => (
               <div key={user.id} className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-subtle border border-border flex items-center justify-center text-text-primary font-bold text-xs shrink-0">
-                  {user.displayName.charAt(0).toUpperCase()}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1">
-                    <p className="text-sm font-semibold truncate">{user.displayName}</p>
-                    {user.verified && <CheckCircle2 className="w-3.5 h-3.5 text-accent shrink-0" />}
-                  </div>
-                  <p className="text-xs text-muted truncate">@{user.username}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => toggleFollow(user.id)}
-                  className={`text-xs font-semibold px-3.5 py-1.5 rounded-full transition-colors cursor-pointer shrink-0 ${
-                    user.following
-                      ? "bg-subtle text-text-primary border border-border hover:border-text-muted/50"
-                      : "bg-cta-dark text-cta-dark-text hover:bg-cta-dark-hover"
-                  }`}
+                <Link
+                  href={`/u/${user.username}`}
+                  className="flex items-center gap-3 flex-1 min-w-0"
                 >
-                  {user.following ? "Following" : "Follow"}
-                </button>
+                  <div className="w-9 h-9 rounded-full bg-subtle border border-border flex items-center justify-center text-text-primary font-bold text-xs shrink-0">
+                    {user.displayName.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1">
+                      <p className="text-sm font-semibold truncate hover:underline">
+                        {user.displayName}
+                      </p>
+                      {user.verified && <CheckCircle2 className="w-3.5 h-3.5 text-accent shrink-0" />}
+                    </div>
+                    <p className="text-xs text-muted truncate">@{user.username}</p>
+                  </div>
+                </Link>
+                <FollowButton
+                  userId={user.id}
+                  initialFollowing={user.following}
+                  onToggle={(next) =>
+                    setCreators((prev) =>
+                      prev.map((c) => (c.id === user.id ? { ...c, following: next } : c))
+                    )
+                  }
+                />
               </div>
             ))}
           </div>

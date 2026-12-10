@@ -12,6 +12,8 @@ import {
   KeyRound,
   LogOut,
   ArrowUpRight,
+  Activity,
+  Globe,
 } from "lucide-react";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import type { AdminPermission, AdminUserSession } from "@/lib/admin-auth";
@@ -25,9 +27,11 @@ interface AdminNavItem {
 
 const navItems: AdminNavItem[] = [
   { href: "/admin", label: "Overview & Analytics", icon: BarChart3, permission: "VIEW_ANALYTICS" },
+  { href: "/admin/live", label: "Live Presence", icon: Globe, permission: "VIEW_ANALYTICS" },
   { href: "/admin/users", label: "Accounts & Users", icon: Users, permission: "MANAGE_USERS" },
   { href: "/admin/moderation", label: "Content Moderation", icon: ShieldAlert, permission: "MODERATE_CONTENT" },
   { href: "/admin/algorithms", label: "Feed Algorithms", icon: Sliders, permission: "CONFIGURE_ALGORITHMS" },
+  { href: "/admin/security", label: "Security & Live Intel", icon: Activity, permission: "MANAGE_SECURITY" },
   { href: "/admin/audit", label: "Audit Logs", icon: ScrollText, permission: "VIEW_AUDIT_LOGS" },
   { href: "/admin/admins", label: "Admin Accounts", icon: KeyRound, permission: "SUPER_ADMIN_ONLY" },
 ];

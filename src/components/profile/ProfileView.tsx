@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Calendar,
@@ -10,17 +11,36 @@ import {
   X,
   Check,
   Loader2,
+  Camera,
+  Trash2,
 } from "lucide-react";
 import ZoopCard from "@/components/zoop/ZoopCard";
+import FollowListModal from "@/components/profile/FollowListModal";
+import FollowButton from "@/components/profile/FollowButton";
+import { uploadProfileImage } from "@/lib/profile-image-upload";
 import type { ZoopData } from "@/types";
 
-type ProfileTab = "zoops" | "rails" | "media" | "likes";
+type ProfileTab = "zoops" | "rails" | "media" | "likes" | "followers" | "following";
+
+interface ProfileFollowUser {
+  id: string;
+  username: string;
+  displayName: string;
+  avatar: string | null;
+  bio: string | null;
+  verified: boolean;
+  following: boolean;
+  followsYou?: boolean;
+  isSelf: boolean;
+}
 
 interface ProfileData {
   id: string;
   displayName: string;
   username: string;
   bio: string;
+  avatar: string | null;
+  coverImage: string | null;
   verified: boolean;
   createdAt: string;
   followers: number;
@@ -31,10 +51,12 @@ interface ProfileData {
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const tabs: { id: ProfileTab; label: string }[] = [
-  { id: "zoops", label: "Zoops" },
+  { id: "zoops", label: "Zoop" },
   { id: "rails", label: "Card-Rails" },
   { id: "media", label: "Media" },
   { id: "likes", label: "Likes" },
+  { id: "followers", label: "Followers" },
+  { id: "following", label: "Following" },
 ];
 
 function formatStat(n: number): string {
@@ -49,6 +71,7 @@ function formatJoined(iso: string): string {
 }
 
 export default function ProfileView() {
+  const router = useRouter();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [zoops, setZoops] = useState<ZoopData[]>([]);
   const [likedZoops, setLikedZoops] = useState<ZoopData[]>([]);
@@ -58,28 +81,65 @@ export default function ProfileView() {
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploadingKind, setUploadingKind] = useState<"avatar" | "cover" | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [followModal, setFollowModal] = useState<"following" | "followers" | null>(null);
+  const [followList, setFollowList] = useState<ProfileFollowUser[]>([]);
+  const [followListLoading, setFollowListLoading] = useState(false);
 
   const [draftName, setDraftName] = useState("");
   const [draftBio, setDraftBio] = useState("");
 
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/profile")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && data?.profile) {
-          setProfile(data.profile);
-          setZoops(Array.isArray(data.zoops) ? data.zoops : []);
-          setLikedZoops(Array.isArray(data.likedZoops) ? data.likedZoops : []);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+    function load() {
+      fetch("/api/profile")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!cancelled && data?.profile) {
+            setProfile(data.profile);
+            setZoops(Array.isArray(data.zoops) ? data.zoops : []);
+            setLikedZoops(Array.isArray(data.likedZoops) ? data.likedZoops : []);
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    }
+    load();
+    window.addEventListener("zoopcard-follow-change", load);
     return () => {
       cancelled = true;
+      window.removeEventListener("zoopcard-follow-change", load);
     };
   }, []);
+
+  useEffect(() => {
+    if (activeTab !== "followers" && activeTab !== "following") return;
+    let cancelled = false;
+    function loadFollowTab() {
+      setFollowListLoading(true);
+      fetch(`/api/follows?type=${activeTab}&userId=me`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!cancelled && Array.isArray(data?.users)) {
+            setFollowList(data.users);
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setFollowListLoading(false);
+        });
+    }
+    loadFollowTab();
+    window.addEventListener("zoopcard-follow-change", loadFollowTab);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("zoopcard-follow-change", loadFollowTab);
+    };
+  }, [activeTab]);
 
   const displayedZoops = useMemo(() => {
     if (activeTab === "media") return zoops.filter((z) => z.media.length > 0);
@@ -88,10 +148,78 @@ export default function ProfileView() {
     return zoops;
   }, [zoops, likedZoops, activeTab]);
 
+  async function handleImagePicked(file: File | undefined, kind: "avatar" | "cover") {
+    if (!file || !profile) return;
+    setUploadingKind(kind);
+    setUploadError(null);
+
+    try {
+      const { storedValue, previewUrl } = await uploadProfileImage(file, kind);
+
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          kind === "avatar" ? { avatar: storedValue } : { coverImage: storedValue }
+        ),
+      });
+
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(payload?.error ?? "Could not save image.");
+      }
+
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              avatar: kind === "avatar" ? payload?.profile?.avatar ?? previewUrl : prev.avatar,
+              coverImage:
+                kind === "cover" ? payload?.profile?.coverImage ?? previewUrl : prev.coverImage,
+            }
+          : prev
+      );
+      router.refresh();
+    } catch (err) {
+      setUploadError((err as Error).message);
+    } finally {
+      setUploadingKind(null);
+    }
+  }
+
+  async function handleRemoveImage(kind: "avatar" | "cover") {
+    if (!profile) return;
+    setUploadingKind(kind);
+    setUploadError(null);
+
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(kind === "avatar" ? { avatar: null } : { coverImage: null }),
+      });
+      if (res.ok) {
+        setProfile((prev) =>
+          prev
+            ? {
+                ...prev,
+                avatar: kind === "avatar" ? null : prev.avatar,
+                coverImage: kind === "cover" ? null : prev.coverImage,
+              }
+            : prev
+        );
+        router.refresh();
+      }
+    } finally {
+      setUploadingKind(null);
+    }
+  }
+
   function openEditor() {
     if (!profile) return;
     setDraftName(profile.displayName);
     setDraftBio(profile.bio);
+    setUploadError(null);
     setEditing(true);
   }
 
@@ -118,6 +246,7 @@ export default function ProfileView() {
             : prev
         );
         setEditing(false);
+        router.refresh();
       }
     } finally {
       setSaving(false);
@@ -152,6 +281,28 @@ export default function ProfileView() {
 
   return (
     <div className="pb-20 lg:pb-6">
+      {/* Hidden File Inputs */}
+      <input
+        ref={avatarInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        className="hidden"
+        onChange={(e) => {
+          void handleImagePicked(e.target.files?.[0], "avatar");
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={coverInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        className="hidden"
+        onChange={(e) => {
+          void handleImagePicked(e.target.files?.[0], "cover");
+          e.target.value = "";
+        }}
+      />
+
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-40 bg-card/85 backdrop-blur-md border-b border-border px-4 h-14 flex items-center gap-4">
         <Link
@@ -169,21 +320,87 @@ export default function ProfileView() {
             {profile.verified && <CheckCircle2 className="w-4 h-4 text-accent flex-shrink-0" />}
           </div>
           <p className="text-xs text-muted">
-            {profile.zoopCount} {profile.zoopCount === 1 ? "Zoop" : "Zoops"}
+            {profile.zoopCount} Zoop
           </p>
         </div>
       </header>
 
       {/* Cover Banner */}
-      <div className="h-32 sm:h-40 bg-subtle border-b border-border relative overflow-hidden">
-        <div className="absolute inset-0 opacity-40 bg-[radial-gradient(circle_at_20%_30%,var(--accent-tint)_0%,transparent_55%)]" />
+      <div className="h-36 sm:h-44 bg-subtle border-b border-border relative overflow-hidden group">
+        {profile.coverImage ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={profile.coverImage}
+            alt="Profile cover"
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="absolute inset-0 opacity-40 bg-[radial-gradient(circle_at_20%_30%,var(--accent-tint)_0%,transparent_55%)]" />
+        )}
+
+        {/* Cover Upload / Remove Controls */}
+        <div className="absolute top-3 right-3 flex items-center gap-2 z-10">
+          <button
+            type="button"
+            onClick={() => coverInputRef.current?.click()}
+            disabled={uploadingKind === "cover"}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/55 hover:bg-black/75 text-white text-xs font-medium backdrop-blur-sm transition-colors cursor-pointer disabled:opacity-60"
+          >
+            {uploadingKind === "cover" ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Camera className="w-3.5 h-3.5" />
+            )}
+            <span>{profile.coverImage ? "Change cover" : "Add cover"}</span>
+          </button>
+
+          {profile.coverImage && (
+            <button
+              type="button"
+              onClick={() => handleRemoveImage("cover")}
+              disabled={uploadingKind === "cover"}
+              aria-label="Remove cover image"
+              title="Remove cover image"
+              className="p-1.5 rounded-full bg-black/55 hover:bg-black/75 text-white backdrop-blur-sm transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Profile Info */}
       <div className="px-4 pb-4 border-b border-border">
         <div className="flex items-end justify-between -mt-10 sm:-mt-12 mb-3 relative z-10">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-cta-dark text-cta-dark-text border-4 border-card flex items-center justify-center text-2xl font-bold">
-            {profile.displayName.charAt(0).toUpperCase()}
+          {/* Avatar with Camera Overlay */}
+          <div className="relative">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-cta-dark text-cta-dark-text border-4 border-card overflow-hidden flex items-center justify-center text-2xl font-bold">
+              {profile.avatar ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={profile.avatar}
+                  alt={profile.displayName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                profile.displayName.charAt(0).toUpperCase()
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              disabled={uploadingKind === "avatar"}
+              aria-label="Upload profile photo"
+              title="Upload profile photo"
+              className="absolute bottom-0 right-0 p-1.5 rounded-full bg-card border border-border text-text-primary hover:border-accent hover:text-accent transition-colors cursor-pointer shadow-sm"
+            >
+              {uploadingKind === "avatar" ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Camera className="w-3.5 h-3.5" />
+              )}
+            </button>
           </div>
 
           <div className="flex items-center gap-2 pb-1">
@@ -205,6 +422,10 @@ export default function ProfileView() {
             </button>
           </div>
         </div>
+
+        {uploadError && (
+          <p className="mb-2 text-xs font-medium text-badge-closed-text">{uploadError}</p>
+        )}
 
         {/* Name & Handle */}
         <div className="mb-2.5">
@@ -232,25 +453,33 @@ export default function ProfileView() {
 
         {/* Follow Stats */}
         <div className="flex items-center gap-4 text-sm">
-          <span>
+          <button
+            type="button"
+            onClick={() => setFollowModal("following")}
+            className="hover:underline cursor-pointer"
+          >
             <strong className="font-bold text-text-primary">
               {formatStat(profile.following)}
             </strong>{" "}
             <span className="text-muted">Following</span>
-          </span>
-          <span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setFollowModal("followers")}
+            className="hover:underline cursor-pointer"
+          >
             <strong className="font-bold text-text-primary">
               {formatStat(profile.followers)}
             </strong>{" "}
             <span className="text-muted">Followers</span>
-          </span>
+          </button>
         </div>
       </div>
 
       {/* Profile Tabs */}
       <nav
         aria-label="Profile sections"
-        className="flex items-center border-b border-border px-2 overflow-x-auto"
+        className="flex items-center border-b border-border px-1 sm:px-2 overflow-x-auto no-scrollbar"
       >
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -259,20 +488,94 @@ export default function ProfileView() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 min-w-fit px-3 py-3 text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+              className={`flex-1 min-w-fit px-2 sm:px-3 py-3 text-xs sm:text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
                 isActive
                   ? "font-bold text-text-primary border-accent"
                   : "font-medium text-muted border-transparent hover:text-text-primary"
               }`}
             >
-              {tab.label}
+              {tab.id === "rails" ? (
+                <>
+                  <span className="sm:hidden">Rails</span>
+                  <span className="hidden sm:inline">{tab.label}</span>
+                </>
+              ) : (
+                tab.label
+              )}
             </button>
           );
         })}
       </nav>
 
-      {/* Profile Feed */}
-      {displayedZoops.length > 0 ? (
+      {/* Profile Feed or Follow Lists */}
+      {activeTab === "followers" || activeTab === "following" ? (
+        followListLoading ? (
+          <div className="p-12 flex items-center justify-center gap-2 text-sm text-muted">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Loading {activeTab}...
+          </div>
+        ) : followList.length > 0 ? (
+          <div className="divide-y divide-border">
+            {followList.map((u) => (
+              <div
+                key={u.id}
+                className="px-4 py-3.5 flex items-start justify-between gap-3 hover:bg-subtle/50 transition-colors"
+              >
+                <Link href={`/u/${u.username}`} className="flex items-start gap-3 flex-1 min-w-0">
+                  <div className="w-10 h-10 rounded-full bg-cta-dark text-cta-dark-text overflow-hidden flex items-center justify-center font-bold text-sm shrink-0">
+                    {u.avatar ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={u.avatar} alt={u.displayName} className="w-full h-full object-cover" />
+                    ) : (
+                      u.displayName.charAt(0).toUpperCase()
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1 flex-wrap">
+                      <span className="text-sm font-bold text-text-primary truncate hover:underline">
+                        {u.displayName}
+                      </span>
+                      {u.verified && <CheckCircle2 className="w-3.5 h-3.5 text-accent shrink-0" />}
+                      {u.followsYou && !u.isSelf && (
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-subtle border border-border text-muted">
+                          Follows you
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted truncate">@{u.username}</p>
+                    {u.bio && (
+                      <p className="text-xs text-text-secondary mt-1 line-clamp-2">{u.bio}</p>
+                    )}
+                  </div>
+                </Link>
+
+                {!u.isSelf && (
+                  <FollowButton
+                    userId={u.id}
+                    initialFollowing={u.following}
+                    onToggle={(next) =>
+                      setFollowList((prev) =>
+                        prev.map((row) => (row.id === u.id ? { ...row, following: next } : row))
+                      )
+                    }
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="p-12 text-center">
+            <p className="text-sm font-semibold text-text-primary">
+              {activeTab === "followers" ? "No followers yet" : "Not following anyone yet"}
+            </p>
+            <p className="text-xs text-muted mt-1">
+              {activeTab === "followers"
+                ? "People who follow you will appear here."
+                : "Creators you follow will appear here."}
+            </p>
+          </div>
+        )
+      ) : displayedZoops.length > 0 ? (
         <div className="divide-y divide-border">
           {displayedZoops.map((zoop) => (
             <div key={zoop.id} className="p-4">
@@ -285,6 +588,7 @@ export default function ProfileView() {
                           ...zoop.author,
                           displayName: profile.displayName,
                           bio: profile.bio,
+                          avatar: profile.avatar,
                         },
                       }
                     : zoop
@@ -298,8 +602,8 @@ export default function ProfileView() {
           <p className="text-sm font-semibold text-text-primary">Nothing here yet</p>
           <p className="text-xs text-muted mt-1">
             {activeTab === "likes"
-              ? "Zoops you like will appear here."
-              : "Zoops you post will appear here."}
+              ? "Zoop you like will appear here."
+              : "Zoop you post will appear here."}
           </p>
         </div>
       )}
@@ -336,6 +640,34 @@ export default function ProfileView() {
             </div>
 
             <form id="edit-profile-form" onSubmit={saveProfile} className="p-4 space-y-4">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => avatarInputRef.current?.click()}
+                  className="px-3 py-1.5 rounded-full bg-subtle border border-border text-xs font-medium text-text-primary hover:border-text-muted/50 cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <Camera className="w-3.5 h-3.5 text-accent" />
+                  Change Avatar
+                </button>
+                {profile.avatar && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveImage("avatar")}
+                    className="text-xs font-medium text-badge-closed-text hover:underline cursor-pointer"
+                  >
+                    Remove avatar
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => coverInputRef.current?.click()}
+                  className="px-3 py-1.5 rounded-full bg-subtle border border-border text-xs font-medium text-text-primary hover:border-text-muted/50 cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <Camera className="w-3.5 h-3.5 text-accent" />
+                  Change Cover
+                </button>
+              </div>
+
               <div>
                 <label className="block text-xs font-medium text-muted mb-1">Display Name</label>
                 <input
@@ -360,6 +692,13 @@ export default function ProfileView() {
             </form>
           </div>
         </div>
+      )}
+      {followModal && (
+        <FollowListModal
+          userId={profile.id}
+          mode={followModal}
+          onClose={() => setFollowModal(null)}
+        />
       )}
     </div>
   );

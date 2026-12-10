@@ -28,6 +28,11 @@ export const ADMIN_PERMISSIONS = [
     label: "View Audit Logs",
     description: "Inspect immutable history of all administrative actions.",
   },
+  {
+    key: "MANAGE_SECURITY",
+    label: "Security & Live Intel",
+    description: "Monitor live activity, IP/locations, risk scores, and block IPs.",
+  },
 ] as const;
 
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number]["key"];

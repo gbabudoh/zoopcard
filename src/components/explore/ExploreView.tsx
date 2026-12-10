@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Search,
   X,
@@ -13,6 +14,7 @@ import {
   Loader2,
 } from "lucide-react";
 import ZoopCard from "@/components/zoop/ZoopCard";
+import FollowButton from "@/components/profile/FollowButton";
 import type { ZoopData } from "@/types";
 
 type ExploreTab = "trending" | "for-you" | "open" | "circles" | "creators";
@@ -103,27 +105,6 @@ export default function ExploreView() {
     });
   }, [zoops, activeTab, selectedTag, normalizedQuery]);
 
-  async function toggleFollow(userId: string) {
-    setCreators((prev) =>
-      prev.map((c) => (c.id === userId ? { ...c, following: !c.following } : c))
-    );
-    try {
-      const res = await fetch("/api/follows", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ targetUserId: userId }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setCreators((prev) =>
-          prev.map((c) => (c.id === userId ? { ...c, following: !!data.following } : c))
-        );
-      }
-    } catch {
-      // Ignore network errors.
-    }
-  }
-
   return (
     <div className="pb-20 lg:pb-6">
       {/* Sticky Search & Tabs Header */}
@@ -135,7 +116,7 @@ export default function ExploreView() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search topics, zoops, or creators"
+              placeholder="Search topics, zoop, or creators"
               aria-label="Search explore"
               className="w-full pl-10 pr-9 py-2.5 rounded-full bg-subtle border border-border text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:bg-card focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
             />
@@ -153,7 +134,7 @@ export default function ExploreView() {
         </div>
 
         {/* Category Tabs */}
-        <nav aria-label="Explore categories" className="flex items-center px-2 overflow-x-auto">
+        <nav aria-label="Explore categories" className="flex items-center px-1 sm:px-2 overflow-x-auto no-scrollbar">
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -161,7 +142,7 @@ export default function ExploreView() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 min-w-fit px-3 py-3 text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                className={`flex-1 min-w-fit px-2.5 sm:px-3 py-3 text-[13px] sm:text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
                   isActive
                     ? "font-bold text-text-primary border-accent"
                     : "font-medium text-muted border-transparent hover:text-text-primary"
@@ -223,7 +204,7 @@ export default function ExploreView() {
                     </div>
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       <span className="text-xs font-medium text-muted">
-                        {topic.count} {topic.count === 1 ? "zoop" : "zoops"}
+                        {topic.count} zoop
                       </span>
                       <ArrowUpRight className="w-3.5 h-3.5 text-text-muted" />
                     </div>
@@ -247,9 +228,9 @@ export default function ExploreView() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0">
+                        <Link href={`/u/${creator.username}`} className="min-w-0">
                           <div className="flex items-center gap-1">
-                            <p className="text-sm font-bold text-text-primary truncate">
+                            <p className="text-sm font-bold text-text-primary truncate hover:underline">
                               {creator.displayName}
                             </p>
                             {creator.verified && (
@@ -259,18 +240,16 @@ export default function ExploreView() {
                           <p className="text-xs text-muted truncate">
                             @{creator.username} · {creator.followersCount} followers
                           </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => toggleFollow(creator.id)}
-                          className={`text-xs font-semibold px-3.5 py-1.5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${
-                            creator.following
-                              ? "bg-subtle text-text-primary border border-border hover:border-text-muted/50"
-                              : "bg-cta-dark text-cta-dark-text hover:bg-cta-dark-hover"
-                          }`}
-                        >
-                          {creator.following ? "Following" : "Follow"}
-                        </button>
+                        </Link>
+                        <FollowButton
+                          userId={creator.id}
+                          initialFollowing={creator.following}
+                          onToggle={(next) =>
+                            setCreators((prev) =>
+                              prev.map((c) => (c.id === creator.id ? { ...c, following: next } : c))
+                            )
+                          }
+                        />
                       </div>
                       {creator.bio && (
                         <p className="text-sm text-text-primary mt-1.5 leading-relaxed">
@@ -320,10 +299,10 @@ export default function ExploreView() {
                 </div>
               ) : (
                 <div className="p-12 text-center">
-                  <p className="text-sm font-semibold text-text-primary">No zoops yet</p>
+                  <p className="text-sm font-semibold text-text-primary">No Zoop yet</p>
                   <p className="text-xs text-muted mt-1">
                     {query || selectedTag
-                      ? "No zoops match your current filter."
+                      ? "No Zoop match your current filter."
                       : "Post a zoop on Home to see it appear in Explore."}
                   </p>
                   {(query || selectedTag) && (

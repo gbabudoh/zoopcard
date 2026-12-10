@@ -3,9 +3,11 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { mediaUrl } from "@/lib/imgproxy";
 import Sidebar from "@/components/layout/Sidebar";
 import RightPanel from "@/components/layout/RightPanel";
 import MobileNav from "@/components/layout/MobileNav";
+import PresenceHeartbeat from "@/components/layout/PresenceHeartbeat";
 
 async function MainGate({ children }: { children: React.ReactNode }) {
   await connection();
@@ -17,13 +19,32 @@ async function MainGate({ children }: { children: React.ReactNode }) {
 
   const dbUser = await prisma.user.findUnique({
     where: { id: userId },
-    select: { displayName: true, username: true, email: true },
+    select: {
+      id: true,
+      displayName: true,
+      username: true,
+      email: true,
+      avatar: true,
+      _count: { select: { followers: true, following: true } },
+    },
   });
 
+  const rawAvatar = dbUser?.avatar;
+  const resolvedAvatar =
+    rawAvatar &&
+    !rawAvatar.startsWith("http") &&
+    !rawAvatar.startsWith("data:image/")
+      ? await mediaUrl(rawAvatar)
+      : rawAvatar ?? null;
+
   const user = {
+    id: dbUser?.id ?? userId,
     name: dbUser?.displayName ?? session.user.name ?? "User",
     username: dbUser?.username ?? null,
     email: dbUser?.email ?? session.user.email ?? "",
+    avatar: resolvedAvatar,
+    followingCount: dbUser?._count.following ?? 0,
+    followersCount: dbUser?._count.followers ?? 0,
   };
 
   return (
@@ -35,7 +56,7 @@ async function MainGate({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Main content */}
-        <main className="flex-1 min-w-0 border-x border-border">
+        <main className="flex-1 min-w-0 lg:border-x border-border pb-16 lg:pb-0">
           {children}
         </main>
 
@@ -45,6 +66,7 @@ async function MainGate({ children }: { children: React.ReactNode }) {
 
       {/* Mobile bottom nav */}
       <MobileNav />
+      <PresenceHeartbeat />
     </div>
   );
 }

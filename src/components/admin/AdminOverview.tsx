@@ -9,6 +9,8 @@ import {
   ShieldCheck,
   Clock,
   Loader2,
+  Activity,
+  Globe,
 } from "lucide-react";
 
 interface AnalyticsData {
@@ -16,6 +18,7 @@ interface AnalyticsData {
     totalUsers: number;
     suspendedUsers: number;
     verifiedUsers: number;
+    onlineUsers?: number;
     totalZoops: number;
     totalCards: number;
     pendingApprovals: number;
@@ -23,6 +26,23 @@ interface AnalyticsData {
     totalRezoops: number;
     totalViews: number;
   };
+  onlineByCountry?: { location: string; count: number }[];
+  onlineUsersList?: {
+    id: string;
+    username: string;
+    displayName: string;
+    location: string;
+    lastActiveAt: string | null;
+  }[];
+  recentActivity?: {
+    id: string;
+    eventType: string;
+    location: string;
+    ipAddress: string;
+    createdAt: string;
+    username: string | null;
+    displayName: string;
+  }[];
   cardTypeBreakdown: { cardType: string; count: number }[];
 }
 
@@ -60,14 +80,14 @@ export default function AdminOverview() {
     );
   }
 
-  const { kpis, cardTypeBreakdown } = data;
+  const { kpis, cardTypeBreakdown, onlineByCountry = [], onlineUsersList = [], recentActivity = [] } = data;
   const cards = [
+    { label: "Online Now", value: kpis.onlineUsers ?? 0, sub: "Active in last 3 mins", icon: Activity },
     { label: "Total Accounts", value: kpis.totalUsers, sub: `${kpis.suspendedUsers} suspended`, icon: Users },
     { label: "Verified Accounts", value: kpis.verifiedUsers, sub: "Earned trust", icon: ShieldCheck },
-    { label: "Total Zoops", value: kpis.totalZoops, sub: `${kpis.totalCards} rail cards`, icon: MessageSquare },
-    { label: "Total Likes & Re-zoops", value: kpis.totalLikes + kpis.totalRezoops, sub: `${kpis.totalRezoops} re-zoops`, icon: Heart },
-    { label: "Total Views", value: kpis.totalViews, sub: "Platform impressions", icon: Eye },
-    { label: "Pending Closed Approvals", value: kpis.pendingApprovals, sub: "Awaiting author review", icon: Clock },
+    { label: "Total Zoop", value: kpis.totalZoops, sub: `${kpis.totalCards} rail cards`, icon: MessageSquare },
+    { label: "Total Likes & Re-zoop", value: kpis.totalLikes + kpis.totalRezoops, sub: `${kpis.totalRezoops} re-zoop`, icon: Heart },
+    { label: "Total Views", value: kpis.totalViews, sub: `${kpis.pendingApprovals} pending approvals`, icon: Eye },
   ];
 
   const totalTyped = cardTypeBreakdown.reduce((sum, r) => sum + r.count, 0) || 1;
@@ -101,6 +121,97 @@ export default function AdminOverview() {
         ))}
       </div>
 
+      {/* Online Now & Country Location + Recent Activity */}
+      <div className="grid lg:grid-cols-2 gap-4">
+        <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-text-primary flex items-center gap-2">
+                <Globe className="w-4 h-4 text-accent" />
+                Online Users &amp; Country Location
+              </h2>
+              <p className="text-xs text-muted mt-0.5">
+                Currently active accounts and where they are connecting from.
+              </p>
+            </div>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              {onlineUsersList.length} online
+            </span>
+          </div>
+
+          {onlineByCountry.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {onlineByCountry.map((row) => (
+                <span
+                  key={row.location}
+                  className="px-2.5 py-1 rounded-full text-xs font-medium bg-subtle border border-border text-text-primary"
+                >
+                  {row.location} · <strong>{row.count}</strong>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {onlineUsersList.length === 0 ? (
+            <p className="text-xs text-muted">No users online in the last 3 minutes.</p>
+          ) : (
+            <div className="divide-y divide-border max-h-56 overflow-y-auto">
+              {onlineUsersList.map((u) => (
+                <div key={u.id} className="py-2 flex items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                    <span className="font-semibold text-text-primary truncate">{u.displayName}</span>
+                    <span className="text-muted truncate">@{u.username}</span>
+                  </div>
+                  <span className="text-muted shrink-0">{u.location}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+          <div>
+            <h2 className="text-sm font-bold text-text-primary flex items-center gap-2">
+              <Clock className="w-4 h-4 text-accent" />
+              Live User Activity
+            </h2>
+            <p className="text-xs text-muted mt-0.5">
+              Latest sign-ins, posts, and security events with location.
+            </p>
+          </div>
+
+          {recentActivity.length === 0 ? (
+            <p className="text-xs text-muted">No recent activity recorded yet.</p>
+          ) : (
+            <div className="divide-y divide-border max-h-64 overflow-y-auto">
+              {recentActivity.map((ev) => (
+                <div key={ev.id} className="py-2 flex items-center justify-between gap-3 text-xs">
+                  <div className="min-w-0">
+                    <p className="text-text-primary truncate">
+                      <span className="font-semibold">{ev.displayName}</span>{" "}
+                      {ev.username && <span className="text-muted">@{ev.username}</span>}{" "}
+                      <span className="px-1.5 py-0.5 rounded bg-subtle border border-border text-[10px] font-medium">
+                        {ev.eventType}
+                      </span>
+                    </p>
+                    <p className="text-[11px] text-muted truncate">
+                      {ev.location} · {ev.ipAddress}
+                    </p>
+                  </div>
+                  <span className="text-[11px] text-muted shrink-0">
+                    {new Date(ev.createdAt).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Card Type Distribution */}
       <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
         <div>
@@ -111,7 +222,7 @@ export default function AdminOverview() {
         </div>
 
         {cardTypeBreakdown.length === 0 ? (
-          <p className="text-xs text-muted">No zoops recorded yet.</p>
+          <p className="text-xs text-muted">No zoop recorded yet.</p>
         ) : (
           <div className="space-y-3">
             {cardTypeBreakdown.map((item) => {

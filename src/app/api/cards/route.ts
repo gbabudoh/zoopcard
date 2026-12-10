@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { screenTextForViolations } from "@/lib/safety";
 
 // GET /api/cards?zoopId=xxx — fetch card-rail for a zoop
 export async function GET(req: Request) {
@@ -64,6 +65,14 @@ export async function POST(req: Request) {
 
     if (!zoopId || !content?.trim()) {
       return NextResponse.json({ error: "zoopId and content are required" }, { status: 400 });
+    }
+
+    const safety = screenTextForViolations(content);
+    if (safety.blocked) {
+      return NextResponse.json(
+        { error: safety.reason ?? "Reply violates platform safety policy." },
+        { status: 422 }
+      );
     }
 
     // Check the zoop exists and get its card type
@@ -175,6 +184,20 @@ export async function POST(req: Request) {
       where: { id: zoopId },
       data: { cardCount: { increment: 1 } },
     });
+
+    if (safety.flagged && safety.category) {
+      await prisma.violationReport.create({
+        data: {
+          reporterId: session.user.id,
+          targetUserId: session.user.id,
+          zoopId,
+          category: safety.category,
+          severity: safety.severity ?? "MEDIUM",
+          status: "OPEN",
+          details: `SYSTEM AUTO-FLAG (Card-Rail): Matched terms (${safety.matchedTerms.join(", ")})`,
+        },
+      });
+    }
 
     return NextResponse.json(card, { status: 201 });
   } catch (error) {

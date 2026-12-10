@@ -21,7 +21,15 @@ model User {
   role          UserRole      @default(USER)
   status        AccountStatus @default(ACTIVE)
   permissions   String[]      @default([])
-  emailVerified DateTime?
+  strikeCount       Int           @default(0)
+  riskScore         Int           @default(0)
+  sessionVersion    Int           @default(1)
+  lastLoginIp       String?
+  lastLoginLocation String?
+  lastActiveAt      DateTime?
+  showOnlineStatus  Boolean       @default(true)
+  emailVerified     DateTime?
+  dmPolicy          DmPolicy      @default(MUTUALS)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -39,6 +47,14 @@ model User {
   verificationTokens     EmailVerificationToken[]
   loginOtps              LoginOtp[]
   accounts               Account[]
+  reportsFiled           ViolationReport[]        @relation("reportReporter")
+  reportsAgainst         ViolationReport[]        @relation("reportTarget")
+  securityEvents         SecurityEvent[]
+  dmParticipations       ConversationParticipant[]
+  dmInitiated            Conversation[]           @relation("conversationInitiator")
+  sentDirectMessages     DirectMessage[]
+  profileViewsReceived   ProfileView[]            @relation("profileViewed")
+  profileViewsMade       ProfileView[]            @relation("profileViewer")
 
   @@map("users")
 }
@@ -85,6 +101,7 @@ model Zoop {
   likes       Like[]
   bookmarks   Bookmark[]
   approvals   CardApproval[]
+  reports     ViolationReport[]
 
   @@index([authorId, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
@@ -285,4 +302,157 @@ model Account {
 
   @@unique([provider, providerAccountId])
   @@map("accounts")
+}
+
+// ─── Trust, Safety & Violation Governance ────────────────────
+model ViolationReport {
+  id           String            @id @default(cuid())
+  reporterId   String
+  reporter     User              @relation("reportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetUserId String
+  targetUser   User              @relation("reportTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+  zoopId       String?
+  zoop         Zoop?             @relation(fields: [zoopId], references: [id], onDelete: SetNull)
+  category     ViolationCategory
+  severity     ViolationSeverity @default(MEDIUM)
+  status       ReportStatus      @default(OPEN)
+  details      String?
+  resolution   String?
+  reviewedById String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([targetUserId])
+  @@map("violation_reports")
+}
+
+enum ViolationCategory {
+  FOUL_LANGUAGE
+  THREATS
+  RACISM_HATE
+  ABUSE
+  BULLYING
+  HARASSMENT
+  SPAM
+}
+
+enum ViolationSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ReportStatus {
+  OPEN
+  ACTIONED
+  DISMISSED
+}
+
+// ─── Enterprise Security, IP/Location & Local AI Capture ─────
+model SecurityEvent {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email      String?
+  eventType  String
+  ipAddress  String
+  country    String?
+  city       String?
+  device     String?
+  riskScore  Int      @default(0)
+  aiSummary  String?
+  aiSignals  String[] @default([])
+  metadata   String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([ipAddress])
+  @@map("security_events")
+}
+
+model BlockedIp {
+  id          String   @id @default(cuid())
+  ipAddress   String   @unique
+  reason      String?
+  blockedById String?
+  createdAt   DateTime @default(now())
+
+  @@map("blocked_ips")
+}
+
+// ─── Direct Messages (Private, Safer, Anti-Spam) ─────────────
+enum DmPolicy {
+  MUTUALS
+  FOLLOWING
+  EVERYONE
+}
+
+enum ConversationStatus {
+  ACTIVE
+  REQUEST
+  DECLINED
+}
+
+model Conversation {
+  id                 String                    @id @default(cuid())
+  initiatorId        String
+  initiator          User                      @relation("conversationInitiator", fields: [initiatorId], references: [id], onDelete: Cascade)
+  status             ConversationStatus        @default(ACTIVE)
+  lastMessageAt      DateTime                  @default(now())
+  lastMessagePreview String?
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+  participants       ConversationParticipant[]
+  messages           DirectMessage[]
+
+  @@index([lastMessageAt(sort: Desc)])
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt     DateTime?
+  isBlocked      Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_participants")
+}
+
+model DirectMessage {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  content        String
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt(sort: Asc)])
+  @@map("direct_messages")
+}
+
+// ─── Profile Views (Who Viewed Your Profile + Geo/Flag) ──────
+model ProfileView {
+  id            String   @id @default(cuid())
+  profileUserId String
+  profileUser   User     @relation("profileViewed", fields: [profileUserId], references: [id], onDelete: Cascade)
+  viewerId      String?
+  viewer        User?    @relation("profileViewer", fields: [viewerId], references: [id], onDelete: SetNull)
+  countryCode   String?
+  country       String?
+  city          String?
+  createdAt     DateTime @default(now())
+
+  @@index([profileUserId, createdAt(sort: Desc)])
+  @@index([profileUserId, viewerId, createdAt(sort: Desc)])
+  @@map("profile_views")
 }

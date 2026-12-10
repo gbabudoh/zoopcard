@@ -1,6 +1,8 @@
 "use client";
 
 import { startTransition, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Bell,
   Heart,
@@ -13,6 +15,8 @@ import {
   X,
   Loader2,
 } from "lucide-react";
+import FollowButton from "@/components/profile/FollowButton";
+import FollowListModal from "@/components/profile/FollowListModal";
 
 type NotificationTab = "all" | "requests" | "mentions" | "likes" | "follows";
 type NotificationKind = "request" | "reply" | "mention" | "like" | "rezoop" | "follow";
@@ -112,12 +116,47 @@ function KindIcon({ kind }: { kind: NotificationKind }) {
 }
 
 export default function NotificationsView() {
-  const [activeTab, setActiveTab] = useState<NotificationTab>("all");
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const validTabParam: NotificationTab | null =
+    tabParam === "all" ||
+    tabParam === "requests" ||
+    tabParam === "mentions" ||
+    tabParam === "likes" ||
+    tabParam === "follows"
+      ? tabParam
+      : null;
+
+  const [activeTab, setActiveTab] = useState<NotificationTab>(validTabParam ?? "all");
+  const [prevTabParam, setPrevTabParam] = useState<NotificationTab | null>(validTabParam);
+
+  if (validTabParam !== prevTabParam) {
+    setPrevTabParam(validTabParam);
+    setActiveTab(validTabParam ?? "all");
+  }
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [followModal, setFollowModal] = useState<"following" | "followers" | null>(null);
+  const [followCounts, setFollowCounts] = useState<{ followers: number; following: number } | null>(
+    null
+  );
 
   useEffect(() => {
     let cancelled = false;
+    function loadFollowCounts() {
+      fetch("/api/profile")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!cancelled && data?.profile) {
+            setFollowCounts({
+              followers: data.profile.followers ?? 0,
+              following: data.profile.following ?? 0,
+            });
+          }
+        })
+        .catch(() => {});
+    }
+
     fetch("/api/notifications")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -128,8 +167,13 @@ export default function NotificationsView() {
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
+
+    loadFollowCounts();
+    window.addEventListener("zoopcard-follow-change", loadFollowCounts);
+
     return () => {
       cancelled = true;
+      window.removeEventListener("zoopcard-follow-change", loadFollowCounts);
     };
   }, []);
 
@@ -187,19 +231,6 @@ export default function NotificationsView() {
     }
   }
 
-  async function toggleFollowBack(actorId: string) {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.actorId === actorId ? { ...item, followingBack: !item.followingBack } : item
-      )
-    );
-    await fetch("/api/follows", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ targetUserId: actorId }),
-    }).catch(() => {});
-  }
-
   return (
     <div className="pb-20 lg:pb-6">
       {/* Sticky Header */}
@@ -226,7 +257,7 @@ export default function NotificationsView() {
         </div>
 
         {/* Category Tabs */}
-        <nav aria-label="Notification filters" className="flex items-center px-2 overflow-x-auto">
+        <nav aria-label="Notification filters" className="flex items-center px-1 sm:px-2 overflow-x-auto no-scrollbar">
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -234,13 +265,20 @@ export default function NotificationsView() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 min-w-fit px-3 py-3 text-sm whitespace-nowrap border-b-2 transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                className={`flex-1 min-w-fit px-2 sm:px-3 py-3 text-[13px] sm:text-sm whitespace-nowrap border-b-2 transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                   isActive
                     ? "font-bold text-text-primary border-accent"
                     : "font-medium text-muted border-transparent hover:text-text-primary"
                 }`}
               >
-                <span>{tab.label}</span>
+                {tab.id === "requests" ? (
+                  <>
+                    <span className="sm:hidden">Requests</span>
+                    <span className="hidden sm:inline">{tab.label}</span>
+                  </>
+                ) : (
+                  <span>{tab.label}</span>
+                )}
                 {tab.id === "requests" && pendingRequestsCount > 0 && (
                   <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-badge-closed-bg text-badge-closed-text">
                     {pendingRequestsCount}
@@ -251,6 +289,28 @@ export default function NotificationsView() {
           })}
         </nav>
       </header>
+
+      {activeTab === "follows" && (
+        <div className="px-4 py-2.5 border-b border-border bg-subtle/40 flex items-center justify-between gap-3">
+          <span className="text-xs text-muted">Your network</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setFollowModal("followers")}
+              className="px-3 py-1 rounded-full text-xs font-semibold bg-card border border-border text-text-primary hover:border-text-muted/50 transition-colors cursor-pointer"
+            >
+              {followCounts ? `${followCounts.followers} ` : ""}Followers
+            </button>
+            <button
+              type="button"
+              onClick={() => setFollowModal("following")}
+              className="px-3 py-1 rounded-full text-xs font-semibold bg-card border border-border text-text-primary hover:border-text-muted/50 transition-colors cursor-pointer"
+            >
+              {followCounts ? `${followCounts.following} ` : ""}Following
+            </button>
+          </div>
+        </div>
+      )}
 
       {loading ? (
         <div className="p-12 flex items-center justify-center gap-2 text-sm text-muted">
@@ -272,7 +332,13 @@ export default function NotificationsView() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-sm text-text-primary leading-snug">
-                    <span className="font-bold">{item.actorName}</span>{" "}
+                    <Link
+                      href={`/u/${item.actorHandle}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="font-bold hover:underline"
+                    >
+                      {item.actorName}
+                    </Link>{" "}
                     <span className="text-text-secondary">{item.message}</span>
                   </p>
                   <div className="flex items-center gap-2 flex-shrink-0 pt-0.5">
@@ -339,17 +405,18 @@ export default function NotificationsView() {
 
                 {item.kind === "follow" && (
                   <div className="mt-2.5" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      onClick={() => toggleFollowBack(item.actorId)}
-                      className={`text-xs font-semibold px-3.5 py-1.5 rounded-full transition-colors cursor-pointer ${
-                        item.followingBack
-                          ? "bg-subtle text-text-primary border border-border hover:border-text-muted/50"
-                          : "bg-cta-dark text-cta-dark-text hover:bg-cta-dark-hover"
-                      }`}
-                    >
-                      {item.followingBack ? "Following" : "Follow back"}
-                    </button>
+                    <FollowButton
+                      userId={item.actorId}
+                      initialFollowing={!!item.followingBack}
+                      followLabel="Follow back"
+                      onToggle={(next) =>
+                        setItems((prev) =>
+                          prev.map((row) =>
+                            row.actorId === item.actorId ? { ...row, followingBack: next } : row
+                          )
+                        )
+                      }
+                    />
                   </div>
                 )}
               </div>
@@ -366,6 +433,14 @@ export default function NotificationsView() {
             Real-time likes, follows, mentions, and card requests will appear here.
           </p>
         </div>
+      )}
+
+      {followModal && (
+        <FollowListModal
+          userId="me"
+          mode={followModal}
+          onClose={() => setFollowModal(null)}
+        />
       )}
     </div>
   );

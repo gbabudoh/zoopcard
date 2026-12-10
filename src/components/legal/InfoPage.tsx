@@ -59,7 +59,7 @@ const CONTENT: Record<
     sections: [
       {
         heading: "What we collect",
-        body: "We store only the account details you provide (display name, username, email, and encrypted password hash) along with the zoops, cards, likes, and bookmarks you choose to create.",
+        body: "We store only the account details you provide (display name, username, email, and encrypted password hash) along with the zoop, cards, likes, and bookmarks you choose to create.",
       },
       {
         heading: "Private by default where it counts",
@@ -78,7 +78,7 @@ const CONTENT: Record<
     sections: [
       {
         heading: "Your content",
-        body: "You retain full ownership of the zoops, cards, and media you post on zoopcard. You grant us only the limited license needed to host and display your content as you direct.",
+        body: "You retain full ownership of the zoop, cards, and media you post on zoopcard. You grant us only the limited license needed to host and display your content as you direct.",
       },
       {
         heading: "Account responsibility",
