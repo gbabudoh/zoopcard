@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Heart,
@@ -17,10 +17,17 @@ import {
   Loader2,
   Flag,
   X,
+  Pencil,
+  Eye,
+  Smile,
+  Archive,
+  ArchiveRestore,
+  Trash2,
 } from "lucide-react";
 import { VIOLATION_RULES, type ViolationCategoryKey } from "@/lib/safety";
 import { extractVideoLinksFromText } from "@/lib/video-embed";
 import VideoEmbedCard from "@/components/zoop/VideoEmbedCard";
+import EmojiPicker from "@/components/zoop/EmojiPicker";
 import type { CardData, ZoopData } from "@/types";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -90,7 +97,86 @@ function formatCount(n: number): string {
   return String(n);
 }
 
-export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
+function renderRichCardText(text: string) {
+  const parts = text.split(/(https?:\/\/[^\s]+|#[a-zA-Z0-9_]+|@[a-zA-Z0-9_]+)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("http://") || part.startsWith("https://")) {
+      return (
+        <a
+          key={idx}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-accent hover:underline break-all"
+        >
+          {part}
+        </a>
+      );
+    }
+    if (part.startsWith("#")) {
+      return (
+        <Link
+          key={idx}
+          href={`/search?q=${encodeURIComponent(part.slice(1))}`}
+          className="text-accent font-medium hover:underline"
+        >
+          {part}
+        </Link>
+      );
+    }
+    if (part.startsWith("@")) {
+      return (
+        <Link
+          key={idx}
+          href={`/u/${encodeURIComponent(part.slice(1))}`}
+          className="text-accent font-medium hover:underline"
+        >
+          {part}
+        </Link>
+      );
+    }
+    return part;
+  });
+}
+
+let cachedCurrentUserIdPromise: Promise<string | null> | null = null;
+
+function getCurrentUserId(): Promise<string | null> {
+  if (!cachedCurrentUserIdPromise) {
+    cachedCurrentUserIdPromise = fetch("/api/profile")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => (data?.profile?.id ? String(data.profile.id) : null))
+      .catch(() => null);
+  }
+  return cachedCurrentUserIdPromise;
+}
+
+export default function ZoopCard({
+  zoop,
+  onRemoved,
+  onArchivedChange,
+}: {
+  zoop: ZoopData;
+  onRemoved?: (id: string) => void;
+  onArchivedChange?: (id: string, archived: boolean) => void;
+}) {
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [isArchived, setIsArchived] = useState(!!zoop.archived);
+  const [removed, setRemoved] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getCurrentUserId().then((id) => {
+      if (!cancelled) setCurrentUserId(id);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [liked, setLiked] = useState(!!zoop.liked);
   const [likeCount, setLikeCount] = useState(zoop.likeCount);
   const [rezooped, setRezooped] = useState(false);
@@ -104,6 +190,9 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
   const [loadingCards, setLoadingCards] = useState(false);
   const [cardCount, setCardCount] = useState(zoop.cardCount);
   const [replyText, setReplyText] = useState("");
+  const [replyMode, setReplyMode] = useState<"write" | "preview">("write");
+  const [showReplyEmoji, setShowReplyEmoji] = useState(false);
+  const replyTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [postingReply, setPostingReply] = useState(false);
   const [replyNotice, setReplyNotice] = useState<{ kind: "info" | "error"; text: string } | null>(null);
 
@@ -241,49 +330,33 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
           text: data?.message ?? "Request sent to the author for approval.",
         });
         setReplyText("");
+        setReplyMode("write");
+        setShowReplyEmoji(false);
         return;
       }
 
       if (res.ok) {
-        const data = await res.json();
-        if (data?.card) {
-          setCards((prev) => [...prev, data.card]);
+        const data = await res.json().catch(() => null);
+        const createdCard: CardData | null = data?.card ?? (data?.id ? data : null);
+        if (createdCard) {
+          setCards((prev) => [...prev, createdCard]);
           setCardCount((c) => c + 1);
           setReplyText("");
+          setReplyMode("write");
+          setShowReplyEmoji(false);
           return;
         }
       }
 
-      if (res.status === 403) {
-        const err = await res.json().catch(() => null);
-        setReplyNotice({
-          kind: "error",
-          text: err?.error ?? "This card-rail requires approval.",
-        });
-        return;
-      }
-
-      // Optimistic local card fallback when running without an authenticated session / DB
-      const localCard: CardData = {
-        id: `local-${Date.now()}`,
-        content,
-        media: [],
-        author: {
-          id: "me",
-          username: "zooper",
-          displayName: "Zooper",
-          avatar: null,
-          bio: null,
-          verified: true,
-        },
-        zoopId: zoop.id,
-        parentId: null,
-        likeCount: 0,
-        createdAt: new Date().toISOString(),
-      };
-      setCards((prev) => [...prev, localCard]);
-      setCardCount((c) => c + 1);
-      setReplyText("");
+      const err = await res.json().catch(() => null);
+      setReplyNotice({
+        kind: "error",
+        text:
+          err?.error ??
+          (res.status === 401
+            ? "Please sign in to add a card."
+            : "Could not post card right now."),
+      });
     } catch {
       setReplyNotice({ kind: "error", text: "Could not post card right now." });
     } finally {
@@ -318,6 +391,65 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
       setSubmittingReport(false);
     }
   }
+
+  async function handleToggleArchive() {
+    if (archiving) return;
+    const nextArchived = !isArchived;
+    setArchiving(true);
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/zoops/${encodeURIComponent(zoop.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ archived: nextArchived }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        setActionError(err?.error ?? "Could not update zoop.");
+        return;
+      }
+      setIsArchived(nextArchived);
+      setMenuOpen(false);
+      onArchivedChange?.(zoop.id, nextArchived);
+      if (!onArchivedChange && nextArchived) {
+        setRemoved(true);
+      }
+    } catch {
+      setActionError("Could not update zoop right now.");
+    } finally {
+      setArchiving(false);
+    }
+  }
+
+  async function handleDeleteZoop() {
+    if (deleting) return;
+    setDeleting(true);
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/zoops/${encodeURIComponent(zoop.id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        setActionError(err?.error ?? "Could not delete zoop.");
+        return;
+      }
+      setDeleteConfirmOpen(false);
+      setMenuOpen(false);
+      onRemoved?.(zoop.id);
+      if (!onRemoved) {
+        setRemoved(true);
+      }
+    } catch {
+      setActionError("Could not delete zoop right now.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  if (removed) return null;
+
+  const isAuthor = !!currentUserId && currentUserId === zoop.author.id;
 
   return (
     <article className="bg-card border border-border rounded-2xl p-4 hover:border-text-muted/50 transition-colors group">
@@ -376,7 +508,41 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
               </button>
 
               {menuOpen && (
-                <div className="absolute top-full right-0 mt-1 w-44 bg-card border border-border rounded-xl shadow-lg py-1 z-20">
+                <div className="absolute top-full right-0 mt-1 w-48 bg-card border border-border rounded-xl shadow-lg py-1 z-20">
+                  {isAuthor && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={archiving}
+                        onClick={() => void handleToggleArchive()}
+                        className="w-full px-3 py-2 text-left text-xs font-medium text-text-primary hover:bg-subtle flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                      >
+                        {isArchived ? (
+                          <ArchiveRestore className="w-3.5 h-3.5 text-accent" />
+                        ) : (
+                          <Archive className="w-3.5 h-3.5 text-muted" />
+                        )}
+                        {archiving
+                          ? "Updating..."
+                          : isArchived
+                          ? "Unarchive zoop"
+                          : "Archive zoop"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          setActionError(null);
+                          setDeleteConfirmOpen(true);
+                        }}
+                        className="w-full px-3 py-2 text-left text-xs font-medium text-badge-closed-text hover:bg-subtle flex items-center gap-2 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Delete zoop
+                      </button>
+                      <div className="my-1 border-t border-border" />
+                    </>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -443,7 +609,11 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
                     alt=""
                     loading="lazy"
                     decoding="async"
-                    className="w-full aspect-video rounded-lg object-cover bg-subtle"
+                    className={
+                      zoop.media.length === 1
+                        ? "w-full h-auto max-h-[540px] rounded-xl object-contain bg-subtle"
+                        : "w-full aspect-video rounded-lg object-cover bg-subtle"
+                    }
                   />
                 );
               })}
@@ -470,8 +640,21 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
               type="button"
               onClick={toggleRail}
               aria-expanded={railOpen}
-              aria-label="Open card-rail replies"
-              className={`flex items-center gap-1.5 p-2 rounded-lg transition-colors cursor-pointer ${
+              aria-label={
+                railOpen
+                  ? "Close card-rail"
+                  : zoop.cardType === "CLOSED"
+                  ? "Request to add a zoop"
+                  : "Open card-rail"
+              }
+              title={
+                railOpen
+                  ? "Close card-rail"
+                  : zoop.cardType === "CLOSED"
+                  ? "Request to add a zoop"
+                  : "Open card-rail"
+              }
+              className={`group/tip relative flex items-center gap-1.5 p-2 rounded-lg transition-colors cursor-pointer ${
                 railOpen
                   ? "text-accent bg-accent-tint"
                   : "text-muted hover:text-accent hover:bg-accent-tint"
@@ -479,14 +662,25 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
             >
               <MessageSquare className="w-4 h-4" />
               <span className="text-xs">{formatCount(cardCount)}</span>
+              <span
+                role="tooltip"
+                className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-1 rounded-lg bg-cta-dark text-cta-dark-text text-[11px] font-medium whitespace-nowrap opacity-0 group-hover/tip:opacity-100 group-focus-visible/tip:opacity-100 transition-opacity shadow-sm z-30"
+              >
+                {railOpen
+                  ? "Close card-rail"
+                  : zoop.cardType === "CLOSED"
+                  ? "Request to add a zoop"
+                  : "Open card-rail"}
+              </span>
             </button>
 
             <button
               type="button"
               onClick={handleToggleRezoop}
               aria-pressed={rezooped}
-              aria-label="Re-zoop"
-              className={`flex items-center gap-1.5 p-2 rounded-lg transition-colors cursor-pointer ${
+              aria-label={rezooped ? "Re-zooped" : "Re-zoop"}
+              title={rezooped ? "Re-zooped" : "Re-zoop"}
+              className={`group/tip relative flex items-center gap-1.5 p-2 rounded-lg transition-colors cursor-pointer ${
                 rezooped
                   ? "text-badge-open-text bg-badge-open-bg"
                   : "text-muted hover:text-badge-open-text hover:bg-badge-open-bg"
@@ -494,14 +688,21 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
             >
               <Repeat2 className="w-4 h-4" />
               <span className="text-xs">{formatCount(rezoopCount)}</span>
+              <span
+                role="tooltip"
+                className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-1 rounded-lg bg-cta-dark text-cta-dark-text text-[11px] font-medium whitespace-nowrap opacity-0 group-hover/tip:opacity-100 group-focus-visible/tip:opacity-100 transition-opacity shadow-sm z-30"
+              >
+                {rezooped ? "Re-zooped" : "Re-zoop"}
+              </span>
             </button>
 
             <button
               type="button"
               onClick={handleToggleLike}
               aria-pressed={liked}
-              aria-label="Like"
-              className={`flex items-center gap-1.5 p-2 rounded-lg transition-colors cursor-pointer ${
+              aria-label={liked ? "Unlike" : "Like"}
+              title={liked ? "Unlike" : "Like"}
+              className={`group/tip relative flex items-center gap-1.5 p-2 rounded-lg transition-colors cursor-pointer ${
                 liked
                   ? "text-accent"
                   : "text-muted hover:text-accent hover:bg-accent-tint"
@@ -509,27 +710,41 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
             >
               <Heart className={`w-4 h-4 ${liked ? "fill-current" : ""}`} />
               <span className="text-xs">{formatCount(likeCount)}</span>
+              <span
+                role="tooltip"
+                className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-1 rounded-lg bg-cta-dark text-cta-dark-text text-[11px] font-medium whitespace-nowrap opacity-0 group-hover/tip:opacity-100 group-focus-visible/tip:opacity-100 transition-opacity shadow-sm z-30"
+              >
+                {liked ? "Unlike" : "Like"}
+              </span>
             </button>
 
             <button
               type="button"
               onClick={handleToggleBookmark}
               aria-pressed={bookmarked}
-              aria-label="Bookmark"
-              className={`flex items-center gap-1.5 p-2 rounded-lg transition-colors cursor-pointer ${
+              aria-label={bookmarked ? "Remove bookmark" : "Bookmark"}
+              title={bookmarked ? "Remove bookmark" : "Bookmark"}
+              className={`group/tip relative flex items-center gap-1.5 p-2 rounded-lg transition-colors cursor-pointer ${
                 bookmarked
                   ? "text-accent"
                   : "text-muted hover:text-accent hover:bg-accent-tint"
               }`}
             >
               <Bookmark className={`w-4 h-4 ${bookmarked ? "fill-current" : ""}`} />
+              <span
+                role="tooltip"
+                className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-1 rounded-lg bg-cta-dark text-cta-dark-text text-[11px] font-medium whitespace-nowrap opacity-0 group-hover/tip:opacity-100 group-focus-visible/tip:opacity-100 transition-opacity shadow-sm z-30"
+              >
+                {bookmarked ? "Remove bookmark" : "Bookmark"}
+              </span>
             </button>
 
             <button
               type="button"
               onClick={handleShare}
-              aria-label="Share zoop"
-              className="flex items-center gap-1 text-muted hover:text-accent p-2 rounded-lg hover:bg-accent-tint transition-colors cursor-pointer"
+              aria-label={copied ? "Link copied" : "Share"}
+              title={copied ? "Link copied" : "Share"}
+              className="group/tip relative flex items-center gap-1 text-muted hover:text-accent p-2 rounded-lg hover:bg-accent-tint transition-colors cursor-pointer"
             >
               {copied ? (
                 <>
@@ -539,6 +754,12 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
               ) : (
                 <Share className="w-4 h-4" />
               )}
+              <span
+                role="tooltip"
+                className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-1 rounded-lg bg-cta-dark text-cta-dark-text text-[11px] font-medium whitespace-nowrap opacity-0 group-hover/tip:opacity-100 group-focus-visible/tip:opacity-100 transition-opacity shadow-sm z-30"
+              >
+                {copied ? "Link copied" : "Share"}
+              </span>
             </button>
           </div>
 
@@ -563,7 +784,9 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
                         </span>
                         <span className="text-muted">@{card.author.username}</span>
                       </div>
-                      <p className="text-text-primary leading-relaxed">{card.content}</p>
+                      <p className="text-text-primary leading-relaxed whitespace-pre-wrap break-words">
+                        {renderRichCardText(card.content)}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -585,32 +808,186 @@ export default function ZoopCard({ zoop }: { zoop: ZoopData }) {
                 </p>
               )}
 
-              <form onSubmit={handlePostCard} className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  placeholder={
-                    zoop.cardType === "CLOSED"
-                      ? "Request to add a card..."
-                      : "Add a card to the rail..."
-                  }
-                  className="flex-1 px-3 py-1.5 rounded-full bg-subtle border border-border text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:bg-card focus:border-accent focus:ring-1 focus:ring-accent"
-                />
-                <button
-                  type="submit"
-                  disabled={!replyText.trim() || postingReply}
-                  aria-label="Send card"
-                  className="px-3 py-1.5 rounded-full bg-accent hover:bg-accent-hover disabled:bg-subtle disabled:text-text-muted disabled:border disabled:border-border text-white text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
-                >
-                  <Send className="w-3 h-3" />
-                  <span>Add</span>
-                </button>
+              <form onSubmit={handlePostCard} className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="inline-flex items-center rounded-full bg-subtle p-0.5 border border-border">
+                    <button
+                      type="button"
+                      onClick={() => setReplyMode("write")}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                        replyMode === "write"
+                          ? "bg-card text-text-primary shadow-sm"
+                          : "text-muted hover:text-text-primary"
+                      }`}
+                    >
+                      <Pencil className="w-3 h-3" />
+                      Write
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setReplyMode("preview")}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                        replyMode === "preview"
+                          ? "bg-card text-text-primary shadow-sm"
+                          : "text-muted hover:text-text-primary"
+                      }`}
+                    >
+                      <Eye className="w-3 h-3" />
+                      Preview
+                    </button>
+                  </div>
+                  <span className="text-[11px] text-muted tabular-nums">
+                    {replyText.length}/500
+                  </span>
+                </div>
+
+                {replyMode === "preview" ? (
+                  <div className="min-h-[68px] p-3 rounded-2xl bg-subtle/50 border border-border text-xs text-text-primary leading-relaxed whitespace-pre-wrap break-words">
+                    {replyText.trim() ? (
+                      renderRichCardText(replyText)
+                    ) : (
+                      <span className="text-text-muted italic">
+                        Nothing to preview yet. Switch to Write to compose your response.
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <textarea
+                    ref={replyTextareaRef}
+                    rows={2}
+                    maxLength={500}
+                    spellCheck
+                    value={replyText}
+                    onChange={(e) => {
+                      setReplyText(e.target.value);
+                      const el = e.currentTarget;
+                      el.style.height = "auto";
+                      el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
+                    }}
+                    onKeyDown={(e) => {
+                      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                        e.preventDefault();
+                        if (replyText.trim() && !postingReply) {
+                          e.currentTarget.form?.requestSubmit();
+                        }
+                      }
+                    }}
+                    placeholder={
+                      zoop.cardType === "CLOSED"
+                        ? "Request to add a card... (Press Enter for a new line)"
+                        : "Add a card to the rail... (Press Enter for a new line)"
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-2xl bg-subtle border border-border text-xs text-text-primary placeholder:text-text-muted leading-relaxed resize-none focus:outline-none focus:bg-card focus:border-accent focus:ring-1 focus:ring-accent"
+                  />
+                )}
+
+                <div className="flex items-center justify-between gap-2">
+                  <div className="relative flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowReplyEmoji((v) => !v)}
+                      aria-label="Insert emoji"
+                      title="Insert emoji"
+                      className="p-1.5 rounded-full text-muted hover:text-text-primary hover:bg-subtle transition-colors cursor-pointer"
+                    >
+                      <Smile className="w-4 h-4" />
+                    </button>
+                    <span className="text-[11px] text-text-muted hidden sm:inline">
+                      Enter for new line · Ctrl+Enter to send
+                    </span>
+                    {showReplyEmoji && (
+                      <EmojiPicker
+                        onSelect={(emoji) => {
+                          const el = replyTextareaRef.current;
+                          const start = el?.selectionStart ?? replyText.length;
+                          const end = el?.selectionEnd ?? replyText.length;
+                          const next = (
+                            replyText.slice(0, start) +
+                            emoji +
+                            replyText.slice(end)
+                          ).slice(0, 500);
+                          setReplyText(next);
+                          setShowReplyEmoji(false);
+                          requestAnimationFrame(() => {
+                            if (el) {
+                              el.focus();
+                              const pos = Math.min(start + emoji.length, next.length);
+                              el.setSelectionRange(pos, pos);
+                            }
+                          });
+                        }}
+                        onClose={() => setShowReplyEmoji(false)}
+                      />
+                    )}
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={!replyText.trim() || postingReply}
+                    aria-label="Send card"
+                    className="px-3.5 py-1.5 rounded-full bg-accent hover:bg-accent-hover disabled:bg-subtle disabled:text-text-muted disabled:border disabled:border-border text-white text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <Send className="w-3 h-3" />
+                    <span>Add</span>
+                  </button>
+                </div>
               </form>
             </div>
           )}
         </div>
       </div>
+
+      {/* Delete Zoop Confirmation Modal */}
+      {deleteConfirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Delete zoop"
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-sm bg-card border border-border rounded-2xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Trash2 className="w-4 h-4 text-badge-closed-text" />
+                <h3 className="text-sm font-bold text-text-primary">Delete Zoop</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmOpen(false)}
+                aria-label="Close"
+                className="p-1.5 rounded-full text-muted hover:text-text-primary hover:bg-subtle cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 space-y-3">
+              <p className="text-xs text-text-secondary leading-relaxed">
+                Are you sure you want to permanently delete this zoop and all cards on its rail? This action cannot be undone.
+              </p>
+              {actionError && (
+                <p className="text-xs text-badge-closed-text">{actionError}</p>
+              )}
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setDeleteConfirmOpen(false)}
+                  className="px-4 py-1.5 rounded-full text-xs font-medium bg-subtle border border-border text-text-primary hover:border-text-muted/50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => void handleDeleteZoop()}
+                  className="px-4 py-1.5 rounded-full text-xs font-semibold bg-badge-closed-text text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                >
+                  {deleting ? "Deleting..." : "Delete"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Report Violation Modal */}
       {reportOpen && (

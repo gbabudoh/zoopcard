@@ -64,6 +64,7 @@ export default function Sidebar({
     following: user?.followingCount ?? 0,
     followers: user?.followersCount ?? 0,
   });
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
 
   useEffect(() => {
     function syncCounts() {
@@ -82,6 +83,34 @@ export default function Sidebar({
     window.addEventListener("zoopcard-follow-change", syncCounts);
     return () => window.removeEventListener("zoopcard-follow-change", syncCounts);
   }, []);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+
+    function syncNotifCount() {
+      fetch("/api/notifications?countOnly=1")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!cancelled && typeof data?.unreadCount === "number") {
+            setUnreadNotifCount(data.unreadCount);
+          }
+        })
+        .catch(() => {});
+    }
+
+    syncNotifCount();
+    const intervalId = setInterval(syncNotifCount, 30_000);
+    window.addEventListener("zoopcard-notifications-change", syncNotifCount);
+    window.addEventListener("focus", syncNotifCount);
+
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+      window.removeEventListener("zoopcard-notifications-change", syncNotifCount);
+      window.removeEventListener("focus", syncNotifCount);
+    };
+  }, [user?.id]);
 
   const displayName = user?.name || "User";
   const subLabel = user?.username ? `@${user.username}` : user?.email || "";
@@ -121,6 +150,11 @@ export default function Sidebar({
               >
                 <item.icon className={`w-5 h-5 ${isActive ? "text-accent" : ""}`} />
                 {item.label}
+                {item.href === "/notifications" && unreadNotifCount > 0 && (
+                  <span className="ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-badge-closed-bg text-badge-closed-text leading-none">
+                    {unreadNotifCount > 99 ? "99+" : unreadNotifCount}
+                  </span>
+                )}
               </Link>
             );
           })}

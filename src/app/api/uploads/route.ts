@@ -52,11 +52,22 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
 
-    const { contentType, contentLength, fileName } = body as {
+    const { contentType, contentLength, fileName, copyrightConfirmed } = body as {
       contentType?: unknown;
       contentLength?: unknown;
       fileName?: unknown;
+      copyrightConfirmed?: unknown;
     };
+
+    if (copyrightConfirmed === false) {
+      return NextResponse.json(
+        {
+          error:
+            "You must confirm you own the rights or have permission to upload this image or video.",
+        },
+        { status: 400 }
+      );
+    }
 
     if (typeof contentType !== "string" || !contentType) {
       return NextResponse.json(

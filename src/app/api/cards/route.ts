@@ -138,15 +138,6 @@ export async function POST(req: Request) {
           },
         });
 
-        await prisma.notification.create({
-          data: {
-            type: "CARD",
-            recipientId: zoop.authorId,
-            actorId: session.user.id,
-            zoopId,
-          },
-        });
-
         return NextResponse.json(
           {
             pendingApproval: true,
@@ -219,6 +210,17 @@ export async function POST(req: Request) {
       where: { id: zoopId },
       data: { cardCount: { increment: 1 } },
     });
+
+    if (zoop.authorId !== session.user.id) {
+      await prisma.notification.create({
+        data: {
+          type: "CARD",
+          recipientId: zoop.authorId,
+          actorId: session.user.id,
+          zoopId,
+        },
+      });
+    }
 
     if (safety.flagged && safety.category) {
       await prisma.violationReport.create({

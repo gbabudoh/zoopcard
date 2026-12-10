@@ -2,12 +2,28 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const session = await auth();
     const userId = (session?.user as { id?: string } | undefined)?.id;
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    if (searchParams.get("countOnly") === "1") {
+      const [unreadNotifs, pendingApprovals] = await Promise.all([
+        prisma.notification.count({
+          where: { recipientId: userId, read: false },
+        }),
+        prisma.cardApproval.count({
+          where: { zoop: { authorId: userId }, status: "PENDING" },
+        }),
+      ]);
+      return NextResponse.json({
+        unreadCount: unreadNotifs + pendingApprovals,
+        pendingApprovals,
+      });
     }
 
     const [notifs, approvals, myFollows] = await Promise.all([
@@ -123,5 +139,41 @@ export async function PATCH(req: Request) {
   } catch (error) {
     console.error("Notifications PATCH error:", error);
     return NextResponse.json({ error: "Failed to update notifications" }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: Request) {
+  try {
+    const session = await auth();
+    const userId = (session?.user as { id?: string } | undefined)?.id;
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { notificationId, clearAll } = await req.json().catch(() => ({}));
+
+    if (clearAll) {
+      await prisma.notification.deleteMany({
+        where: { recipientId: userId },
+      });
+    } else if (
+      notificationId &&
+      typeof notificationId === "string" &&
+      !notificationId.startsWith("approval-")
+    ) {
+      await prisma.notification.deleteMany({
+        where: { id: notificationId, recipientId: userId },
+      });
+    } else {
+      return NextResponse.json(
+        { error: "Valid notificationId or clearAll is required" },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json({ deleted: true });
+  } catch (error) {
+    console.error("Notifications DELETE error:", error);
+    return NextResponse.json({ error: "Failed to delete notifications" }, { status: 500 });
   }
 }

@@ -35,6 +35,10 @@ const CONTENT: Record<
         heading: "Calm by design",
         body: "No ad clutter, no black-box rage ranking, and warm editorial typography designed for reading and real connection.",
       },
+      {
+        heading: "Free to use & support",
+        body: "zoopcard is free to join and use. For help, safety questions, or feedback, contact us at support@zoopcard.com.",
+      },
     ],
   },
   guidelines: {
@@ -53,6 +57,10 @@ const CONTENT: Record<
       {
         heading: "Authentic participation",
         body: "Automated spam, impersonation, and deceptive engagement manipulation violate our guidelines and may result in account suspension.",
+      },
+      {
+        heading: "Copyright rules for images, videos, and video links",
+        body: "Only upload images or direct videos (.mp4, .webm, .mov) that you created, own, or have permission to share, and only embed authorized public video links (such as YouTube or Vimeo). Do not strip creator watermarks or share pirated streams.",
       },
     ],
   },
@@ -73,6 +81,10 @@ const CONTENT: Record<
         heading: "No third-party ad tracking",
         body: "zoopcard does not sell your personal data or run invasive cross-site behavioral advertising trackers.",
       },
+      {
+        heading: "Privacy questions",
+        body: "To request data assistance or ask privacy questions, email support@zoopcard.com.",
+      },
     ],
   },
   terms: {
@@ -85,12 +97,16 @@ const CONTENT: Record<
         body: "You retain full ownership of the zoop, cards, and media you post on zoopcard. You grant us only the limited license needed to host and display your content as you direct.",
       },
       {
+        heading: "Copyright, DMCA & media attribution",
+        body: "By uploading an image, uploading a direct video, or attaching a video link, you represent that you own the copyright or hold a valid license/permission. Infringing media or unauthorized video links may be reported under Copyright & IP Infringement and removed.",
+      },
+      {
         heading: "Account responsibility",
         body: "Keep your credentials secure and follow our Community Guidelines. You may deactivate or delete your account at any time from Settings.",
       },
       {
-        heading: "Service availability",
-        body: "We work to keep zoopcard fast, reliable, and safe, and may update features or these terms as the platform evolves.",
+        heading: "Service availability & pricing",
+        body: "zoopcard is currently free to join and use. We work to keep the platform fast, reliable, and safe, and may update features or these terms as the platform evolves. Contact support@zoopcard.com for assistance.",
       },
     ],
   },

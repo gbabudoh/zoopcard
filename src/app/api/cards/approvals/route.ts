@@ -67,12 +67,38 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const updated = await prisma.cardApproval.update({
-      where: { id: approvalId },
-      data: { status },
+    const result = await prisma.$transaction(async (tx) => {
+      const updated = await tx.cardApproval.update({
+        where: { id: approvalId },
+        data: { status },
+      });
+
+      let publishedCard = null;
+      if (
+        status === "APPROVED" &&
+        existing.status !== "APPROVED" &&
+        existing.message?.trim()
+      ) {
+        publishedCard = await tx.card.create({
+          data: {
+            content: existing.message.trim(),
+            zoopId: existing.zoopId,
+            authorId: existing.userId,
+            parentId: null,
+            media: [],
+          },
+        });
+
+        await tx.zoop.update({
+          where: { id: existing.zoopId },
+          data: { cardCount: { increment: 1 } },
+        });
+      }
+
+      return { approval: updated, card: publishedCard };
     });
 
-    return NextResponse.json({ approval: updated });
+    return NextResponse.json(result);
   } catch (error) {
     console.error("Approval update error:", error);
     return NextResponse.json({ error: "Failed to update approval" }, { status: 500 });

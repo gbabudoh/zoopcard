@@ -105,7 +105,7 @@ export async function GET(
           })
         : Promise.resolve(null),
       prisma.zoop.findMany({
-        where: { authorId: user.id },
+        where: { authorId: user.id, archived: false },
         orderBy: { createdAt: "desc" },
         take: 30,
         include: {

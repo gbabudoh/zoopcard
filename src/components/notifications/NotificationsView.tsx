@@ -14,6 +14,7 @@ import {
   Check,
   X,
   Loader2,
+  Trash2,
 } from "lucide-react";
 import FollowButton from "@/components/profile/FollowButton";
 import FollowListModal from "@/components/profile/FollowListModal";
@@ -178,6 +179,10 @@ export default function NotificationsView() {
   }, []);
 
   const unreadCount = useMemo(() => items.filter((i) => i.unread).length, [items]);
+  const removableCount = useMemo(
+    () => items.filter((i) => !i.id.startsWith("approval-")).length,
+    [items]
+  );
   const pendingRequestsCount = useMemo(
     () =>
       items.filter((i) => i.kind === "request" && i.approvalStatus === "PENDING").length,
@@ -201,6 +206,7 @@ export default function NotificationsView() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ markAll: true }),
     }).catch(() => {});
+    window.dispatchEvent(new Event("zoopcard-notifications-change"));
   }
 
   async function markOneRead(id: string) {
@@ -212,6 +218,7 @@ export default function NotificationsView() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ notificationId: id }),
     }).catch(() => {});
+    window.dispatchEvent(new Event("zoopcard-notifications-change"));
   }
 
   async function handleRequestAction(id: string, decision: "APPROVED" | "DECLINED") {
@@ -228,7 +235,29 @@ export default function NotificationsView() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ approvalId, status: decision }),
       }).catch(() => {});
+      window.dispatchEvent(new Event("zoopcard-notifications-change"));
     }
+  }
+
+  async function removeNotification(id: string) {
+    if (id.startsWith("approval-")) return;
+    setItems((prev) => prev.filter((item) => item.id !== id));
+    await fetch("/api/notifications", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ notificationId: id }),
+    }).catch(() => {});
+    window.dispatchEvent(new Event("zoopcard-notifications-change"));
+  }
+
+  async function clearAllNotifications() {
+    setItems((prev) => prev.filter((item) => item.id.startsWith("approval-")));
+    await fetch("/api/notifications", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clearAll: true }),
+    }).catch(() => {});
+    window.dispatchEvent(new Event("zoopcard-notifications-change"));
   }
 
   return (
@@ -245,15 +274,26 @@ export default function NotificationsView() {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={markAllRead}
-            disabled={unreadCount === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-subtle border border-border text-text-primary hover:border-text-muted/50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-          >
-            <CheckCheck className="w-3.5 h-3.5 text-accent" />
-            Mark all read
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={markAllRead}
+              disabled={unreadCount === 0}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-subtle border border-border text-text-primary hover:border-text-muted/50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              <CheckCheck className="w-3.5 h-3.5 text-accent" />
+              Mark all read
+            </button>
+            <button
+              type="button"
+              onClick={clearAllNotifications}
+              disabled={removableCount === 0}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-subtle border border-border text-text-primary hover:border-badge-closed-text/50 hover:text-badge-closed-text disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Clear all
+            </button>
+          </div>
         </div>
 
         {/* Category Tabs */}
@@ -350,6 +390,20 @@ export default function NotificationsView() {
                         aria-label="Unread"
                         className="w-2 h-2 rounded-full bg-accent flex-shrink-0"
                       />
+                    )}
+                    {!item.id.startsWith("approval-") && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void removeNotification(item.id);
+                        }}
+                        aria-label="Remove notification"
+                        title="Remove notification"
+                        className="p-1 rounded-lg text-muted hover:text-badge-closed-text hover:bg-subtle transition-colors cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
                     )}
                   </div>
                 </div>

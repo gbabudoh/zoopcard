@@ -50,6 +50,7 @@ export async function GET(req: Request) {
       }),
       prisma.zoop.findMany({
         where: {
+          archived: false,
           OR: [
             { content: { contains: q, mode: "insensitive" } },
             { author: { username: { contains: q, mode: "insensitive" } } },

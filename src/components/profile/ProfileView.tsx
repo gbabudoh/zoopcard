@@ -20,7 +20,7 @@ import FollowButton from "@/components/profile/FollowButton";
 import { uploadProfileImage } from "@/lib/profile-image-upload";
 import type { ZoopData } from "@/types";
 
-type ProfileTab = "zoops" | "rails" | "media" | "likes" | "followers" | "following";
+type ProfileTab = "zoops" | "rails" | "media" | "likes" | "archived" | "followers" | "following";
 
 interface ProfileFollowUser {
   id: string;
@@ -55,6 +55,7 @@ const tabs: { id: ProfileTab; label: string }[] = [
   { id: "rails", label: "Card-Rails" },
   { id: "media", label: "Media" },
   { id: "likes", label: "Likes" },
+  { id: "archived", label: "Archived" },
   { id: "followers", label: "Followers" },
   { id: "following", label: "Following" },
 ];
@@ -142,10 +143,11 @@ export default function ProfileView() {
   }, [activeTab]);
 
   const displayedZoops = useMemo(() => {
-    if (activeTab === "media") return zoops.filter((z) => z.media.length > 0);
-    if (activeTab === "rails") return zoops.filter((z) => z.cardCount > 0);
+    if (activeTab === "archived") return zoops.filter((z) => !!z.archived);
+    if (activeTab === "media") return zoops.filter((z) => !z.archived && z.media.length > 0);
+    if (activeTab === "rails") return zoops.filter((z) => !z.archived && z.cardCount > 0);
     if (activeTab === "likes") return likedZoops;
-    return zoops;
+    return zoops.filter((z) => !z.archived);
   }, [zoops, likedZoops, activeTab]);
 
   async function handleImagePicked(file: File | undefined, kind: "avatar" | "cover") {
@@ -593,6 +595,14 @@ export default function ProfileView() {
                       }
                     : zoop
                 }
+                onRemoved={(id) =>
+                  setZoops((prev) => prev.filter((item) => item.id !== id))
+                }
+                onArchivedChange={(id, archived) =>
+                  setZoops((prev) =>
+                    prev.map((item) => (item.id === id ? { ...item, archived } : item))
+                  )
+                }
               />
             </div>
           ))}
@@ -603,6 +613,8 @@ export default function ProfileView() {
           <p className="text-xs text-muted mt-1">
             {activeTab === "likes"
               ? "Zoop you like will appear here."
+              : activeTab === "archived"
+              ? "Archived zoops are hidden from public feeds and appear here."
               : "Zoop you post will appear here."}
           </p>
         </div>

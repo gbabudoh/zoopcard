@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Search, Bell, PenSquare, User, Users, Mail } from "lucide-react";
@@ -16,6 +17,34 @@ const mobileNavItems = [
 
 export default function MobileNav() {
   const pathname = usePathname();
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    function syncNotifCount() {
+      fetch("/api/notifications?countOnly=1")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!cancelled && typeof data?.unreadCount === "number") {
+            setUnreadNotifCount(data.unreadCount);
+          }
+        })
+        .catch(() => {});
+    }
+
+    syncNotifCount();
+    const intervalId = setInterval(syncNotifCount, 30_000);
+    window.addEventListener("zoopcard-notifications-change", syncNotifCount);
+    window.addEventListener("focus", syncNotifCount);
+
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+      window.removeEventListener("zoopcard-notifications-change", syncNotifCount);
+      window.removeEventListener("focus", syncNotifCount);
+    };
+  }, []);
 
   return (
     <nav
@@ -47,6 +76,14 @@ export default function MobileNav() {
               }`}
             >
               <item.icon className="w-5 h-5" />
+              {item.href === "/notifications" && unreadNotifCount > 0 && (
+                <span
+                  aria-label={`${unreadNotifCount} unread notifications`}
+                  className="absolute top-1 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-badge-closed-text text-white text-[9px] font-bold flex items-center justify-center leading-none"
+                >
+                  {unreadNotifCount > 99 ? "99+" : unreadNotifCount}
+                </span>
+              )}
               {isActive && (
                 <span className="mt-0.5 w-1 h-1 rounded-full bg-accent" aria-hidden="true" />
               )}

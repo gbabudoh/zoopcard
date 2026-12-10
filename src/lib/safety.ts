@@ -5,7 +5,8 @@ export type ViolationCategoryKey =
   | "ABUSE"
   | "BULLYING"
   | "HARASSMENT"
-  | "SPAM";
+  | "SPAM"
+  | "COPYRIGHT";
 
 export type ViolationSeverityLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
@@ -96,6 +97,17 @@ export const VIOLATION_RULES: ViolationRule[] = [
     permissible:
       "Sharing original projects, links, or creative work transparently.",
     enforcement: "Content removal and suspension for malicious or automated accounts.",
+  },
+  {
+    category: "COPYRIGHT",
+    label: "Copyright & IP Infringement",
+    defaultSeverity: "HIGH",
+    summary: "Unauthorized image uploads, direct video uploads, or pirated video links.",
+    prohibited:
+      "Uploading images or videos you do not own or have a license to share, stripping creator watermarks/credits, or linking pirated/unauthorized video streams.",
+    permissible:
+      "Original work you created, properly licensed/permitted media with credit, or authorized public video embeds (YouTube/Vimeo).",
+    enforcement: "Immediate media/zoop removal, formal strike, and account suspension for repeat infringement.",
   },
 ];
 

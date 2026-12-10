@@ -34,6 +34,7 @@ export async function GET() {
         },
       }),
       prisma.zoop.findMany({
+        where: { archived: false },
         orderBy: { createdAt: "desc" },
         take: 100,
         select: { content: true },

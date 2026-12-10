@@ -7,6 +7,7 @@ import { screenTextForViolations } from "@/lib/safety";
 import { analyzeTextWithLocalAi } from "@/lib/ai-capture";
 import { extractMetaFromHeaders, isIpBlocked, recordSecurityEvent } from "@/lib/security.server";
 import { enforceSecurityRateLimit } from "@/lib/rate-limit";
+import { extractVideoLinksFromText } from "@/lib/video-embed";
 
 // GET /api/zoops — fetch live feed
 export async function GET(req: Request) {
@@ -39,8 +40,8 @@ export async function GET(req: Request) {
 
     const where =
       tab === "following" && currentUserId
-        ? { authorId: { in: [currentUserId, ...followedIds] } }
-        : circleGate;
+        ? { archived: false, authorId: { in: [currentUserId, ...followedIds] } }
+        : { archived: false, ...circleGate };
 
     const zoops = await prisma.zoop.findMany({
       take: limit + 1,
@@ -170,6 +171,17 @@ export async function POST(req: Request) {
     }
     if (keys.some((k) => typeof k !== "string" || !isOwnedKey(k, userId))) {
       return NextResponse.json({ error: "Invalid media key" }, { status: 400 });
+    }
+
+    const videoLinks = extractVideoLinksFromText(content);
+    if ((keys.length > 0 || videoLinks.length > 0) && body?.copyrightConfirmed !== true) {
+      return NextResponse.json(
+        {
+          error:
+            "Please confirm you own the copyright or have permission to post these images, videos, or video links.",
+        },
+        { status: 400 }
+      );
     }
 
     const zoop = await prisma.zoop.create({

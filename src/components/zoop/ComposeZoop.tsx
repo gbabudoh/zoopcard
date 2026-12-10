@@ -90,6 +90,8 @@ export default function ComposeZoop({
   const [toneResult, setToneResult] = useState<ToneResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [copyrightConfirmed, setCopyrightConfirmed] = useState(false);
+  const [mediaCredit, setMediaCredit] = useState("");
   const [resolvedInitial, setResolvedInitial] = useState(userInitial || "");
   const [resolvedAvatar, setResolvedAvatar] = useState<string | null>(userAvatar ?? null);
   const [resolvedName, setResolvedName] = useState(userName || "");
@@ -226,10 +228,15 @@ export default function ComposeZoop({
   const charLimit = 500;
   const remaining = charLimit - content.length;
 
+  const requiresCopyright = media.attachments.length > 0 || videoEmbeds.length > 0;
+
   // Posting is blocked while an upload is in flight, otherwise the zoop
   // would be created without the attachment that is still transferring.
   const canPost =
-    content.trim().length > 0 && !media.isUploading && !submitting;
+    content.trim().length > 0 &&
+    !media.isUploading &&
+    !submitting &&
+    (!requiresCopyright || copyrightConfirmed);
 
   async function handlePost() {
     if (!canPost) return;
@@ -237,13 +244,23 @@ export default function ComposeZoop({
     setSubmitError(null);
 
     try {
+      const creditSuffix =
+        requiresCopyright && mediaCredit.trim()
+          ? `\nSource: ${mediaCredit.trim()}`
+          : "";
+      const finalContent =
+        creditSuffix && content.trim().length + creditSuffix.length <= charLimit
+          ? `${content.trim()}${creditSuffix}`
+          : content.trim();
+
       const response = await fetch("/api/zoops", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          content: content.trim(),
+          content: finalContent,
           cardType,
           media: media.keys,
+          copyrightConfirmed: requiresCopyright ? copyrightConfirmed : undefined,
         }),
       });
 
@@ -257,6 +274,8 @@ export default function ComposeZoop({
       setMode("write");
       setShowAiWriter(false);
       setToneResult(null);
+      setCopyrightConfirmed(false);
+      setMediaCredit("");
       media.reset();
       onPosted?.();
     } catch (error) {
@@ -734,6 +753,32 @@ export default function ComposeZoop({
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Copyright & Rights Confirmation for Images, Direct Videos, and Video Links */}
+      {requiresCopyright && (
+        <div className="mt-3 p-3 rounded-xl bg-subtle/60 border border-border space-y-2">
+          <label className="flex items-start gap-2 cursor-pointer text-xs text-text-primary">
+            <input
+              type="checkbox"
+              checked={copyrightConfirmed}
+              onChange={(e) => setCopyrightConfirmed(e.target.checked)}
+              className="mt-0.5 rounded border-border accent-accent cursor-pointer"
+            />
+            <span>
+              <strong className="font-semibold">Copyright confirmation required:</strong>{" "}
+              I own the rights or have permission/license to share these images, direct videos, or linked videos.
+            </span>
+          </label>
+          <input
+            type="text"
+            value={mediaCredit}
+            onChange={(e) => setMediaCredit(e.target.value)}
+            maxLength={80}
+            placeholder="Source / Credit (optional, e.g. © Creator or Channel)"
+            className="w-full px-3 py-1.5 rounded-lg bg-card border border-border text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent"
+          />
         </div>
       )}
 

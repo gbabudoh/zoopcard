@@ -94,6 +94,8 @@ model Zoop {
   original    Zoop?     @relation("rezoops", fields: [originalId], references: [id], onDelete: SetNull)
   rezoops     Zoop[]    @relation("rezoops")
 
+  archived    Boolean   @default(false)
+
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -348,6 +350,7 @@ enum ViolationCategory {
   BULLYING
   HARASSMENT
   SPAM
+  COPYRIGHT
 }
 
 enum ViolationSeverity {

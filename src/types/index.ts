@@ -23,6 +23,7 @@ export interface ZoopData {
   rezoopCount: number;
   viewCount: number;
   isRezoop: boolean;
+  archived?: boolean;
   original?: ZoopData | null;
   createdAt: string;
   liked?: boolean;
