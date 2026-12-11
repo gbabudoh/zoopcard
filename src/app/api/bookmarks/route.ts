@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { mediaUrls } from "@/lib/imgproxy";
+import { mediaUrl, mediaUrls } from "@/lib/imgproxy";
+
+async function resolveAvatar(val: string | null | undefined): Promise<string | null> {
+  if (!val) return null;
+  if (val.startsWith("http") || val.startsWith("data:image/")) return val;
+  return mediaUrl(val);
+}
 
 // GET /api/bookmarks — fetch the signed-in user's bookmarked zoops
 export async function GET() {
@@ -35,6 +41,10 @@ export async function GET() {
     const items = await Promise.all(
       bookmarks.map(async (b) => ({
         ...b.zoop,
+        author: {
+          ...b.zoop.author,
+          avatar: await resolveAvatar(b.zoop.author.avatar),
+        },
         bookmarked: true,
         mediaUrls: await mediaUrls(b.zoop.media),
       }))
