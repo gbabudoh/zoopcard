@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { mediaUrls } from "@/lib/imgproxy";
+import { mediaUrl, mediaUrls } from "@/lib/imgproxy";
+
+async function resolveAvatar(val: string | null | undefined): Promise<string | null> {
+  if (!val) return null;
+  if (val.startsWith("http") || val.startsWith("data:image/")) return val;
+  return mediaUrl(val);
+}
 import { extractMetaFromHeaders } from "@/lib/security";
 import { enforceSecurityRateLimit } from "@/lib/rate-limit";
 
@@ -43,6 +49,7 @@ export async function GET(req: Request) {
           id: true,
           username: true,
           displayName: true,
+          avatar: true,
           bio: true,
           verified: true,
           _count: { select: { followers: true } },
@@ -88,15 +95,18 @@ export async function GET(req: Request) {
 
     const followingSet = new Set(myFollows.map((f) => f.followingId));
 
-    const people = peopleRows.map((p) => ({
-      id: p.id,
-      username: p.username,
-      displayName: p.displayName,
-      bio: p.bio,
-      verified: p.verified,
-      followersCount: p._count.followers,
-      following: followingSet.has(p.id),
-    }));
+    const people = await Promise.all(
+      peopleRows.map(async (p) => ({
+        id: p.id,
+        username: p.username,
+        displayName: p.displayName,
+        avatar: await resolveAvatar(p.avatar),
+        bio: p.bio,
+        verified: p.verified,
+        followersCount: p._count.followers,
+        following: followingSet.has(p.id),
+      }))
+    );
 
     const zoops = await Promise.all(
       zoopRows.map(async (zoop) => {
@@ -109,7 +119,10 @@ export async function GET(req: Request) {
           content: z.content,
           media: z.media,
           mediaUrls: await mediaUrls(z.media),
-          author: z.author,
+          author: {
+            ...z.author,
+            avatar: await resolveAvatar(z.author.avatar),
+          },
           cardType: z.cardType,
           cardCount: z.cardCount,
           likeCount: z.likeCount,

@@ -21,6 +21,7 @@ interface SearchPerson {
   id: string;
   displayName: string;
   username: string;
+  avatar?: string | null;
   bio: string | null;
   followersCount: number;
   verified: boolean;
@@ -349,8 +350,17 @@ export default function SearchView({ initialQuery = "" }: { initialQuery?: strin
                     key={person.id}
                     className="p-4 flex items-start gap-3 hover:bg-subtle/50 transition-colors"
                   >
-                    <div className="w-10 h-10 rounded-full bg-subtle border border-border flex items-center justify-center text-text-primary font-bold text-sm flex-shrink-0">
-                      {person.displayName.charAt(0).toUpperCase()}
+                    <div className="w-10 h-10 rounded-full bg-subtle border border-border overflow-hidden flex items-center justify-center text-text-primary font-bold text-sm flex-shrink-0">
+                      {person.avatar ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={person.avatar}
+                          alt={person.displayName}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        person.displayName.charAt(0).toUpperCase()
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
