@@ -36,14 +36,30 @@ export default function WelcomePage() {
   return (
     <div className="min-h-screen bg-canvas flex flex-col">
       {/* Top Bar */}
-      <header className="w-full max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
-        <Link href="/welcome" className="flex items-center gap-2.5">
+      <header className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-3">
+        <Link href="/welcome" className="flex items-center gap-2.5 shrink-0">
           <div className="w-9 h-9 rounded-xl bg-accent flex items-center justify-center">
             <span className="text-white font-bold text-base leading-none">Z</span>
           </div>
           <span className="text-xl font-bold tracking-tight text-text-primary">zoopcard</span>
         </Link>
-        <ThemeToggle variant="compact" />
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 lg:hidden">
+            <Link
+              href="/login"
+              className="px-3 py-1.5 rounded-full bg-card border border-border text-xs font-semibold text-text-primary hover:border-text-muted/50 transition-colors"
+            >
+              Login
+            </Link>
+            <Link
+              href="/register"
+              className="px-3 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-white text-xs font-semibold transition-colors"
+            >
+              Register
+            </Link>
+          </div>
+          <ThemeToggle variant="compact" />
+        </div>
       </header>
 
       {/* Split-Screen Gate */}
