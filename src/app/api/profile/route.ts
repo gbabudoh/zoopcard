@@ -37,6 +37,10 @@ export async function GET() {
           avatar: true,
           coverImage: true,
           bio: true,
+          headline: true,
+          website: true,
+          countryCode: true,
+          city: true,
           verified: true,
           dmPolicy: true,
           showOnlineStatus: true,
@@ -151,6 +155,10 @@ export async function GET() {
         avatar: avatarUrl,
         coverImage: coverUrl,
         bio: user.bio ?? "",
+        headline: user.headline ?? "",
+        website: user.website ?? "",
+        countryCode: user.countryCode ?? "",
+        city: user.city ?? "",
         verified: user.verified,
         dmPolicy: user.dmPolicy,
         showOnlineStatus: user.showOnlineStatus,
@@ -192,7 +200,19 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Forbidden field in payload" }, { status: 403 });
     }
 
-    const { displayName, username, bio, avatar, coverImage, dmPolicy, showOnlineStatus } = body;
+    const {
+      displayName,
+      username,
+      bio,
+      headline,
+      website,
+      countryCode,
+      city,
+      avatar,
+      coverImage,
+      dmPolicy,
+      showOnlineStatus,
+    } = body;
     const validDmPolicy =
       dmPolicy === "MUTUALS" || dmPolicy === "FOLLOWING" || dmPolicy === "EVERYONE"
         ? dmPolicy
@@ -242,6 +262,36 @@ export async function PATCH(req: Request) {
       }
     }
 
+    let cleanWebsite: string | null | undefined;
+    if (website !== undefined) {
+      if (website === null || (typeof website === "string" && !website.trim())) {
+        cleanWebsite = null;
+      } else if (typeof website === "string") {
+        const rawSite = website.trim().slice(0, 200);
+        const withProtocol = /^https?:\/\//i.test(rawSite) ? rawSite : `https://${rawSite}`;
+        if (!isSafeExternalUrl(withProtocol)) {
+          return NextResponse.json(
+            { error: "Please enter a valid http(s) website URL." },
+            { status: 400 }
+          );
+        }
+        cleanWebsite = withProtocol;
+      } else {
+        return NextResponse.json({ error: "Invalid website URL." }, { status: 400 });
+      }
+    }
+
+    let cleanCountryCode: string | null | undefined;
+    if (countryCode !== undefined) {
+      if (countryCode === null || (typeof countryCode === "string" && !countryCode.trim())) {
+        cleanCountryCode = null;
+      } else if (typeof countryCode === "string" && /^[A-Za-z]{2}$/.test(countryCode.trim())) {
+        cleanCountryCode = countryCode.trim().toUpperCase();
+      } else {
+        return NextResponse.json({ error: "Invalid country code." }, { status: 400 });
+      }
+    }
+
     const updated = await prisma.user.update({
       where: { id: userId },
       data: {
@@ -250,6 +300,24 @@ export async function PATCH(req: Request) {
           : {}),
         ...(cleanUsername ? { username: cleanUsername.slice(0, 30) } : {}),
         ...(typeof bio === "string" ? { bio: bio.trim().slice(0, 160) } : {}),
+        ...(headline !== undefined
+          ? {
+              headline:
+                typeof headline === "string" && headline.trim()
+                  ? headline.trim().slice(0, 80)
+                  : null,
+            }
+          : {}),
+        ...(cleanWebsite !== undefined ? { website: cleanWebsite } : {}),
+        ...(cleanCountryCode !== undefined ? { countryCode: cleanCountryCode } : {}),
+        ...(city !== undefined
+          ? {
+              city:
+                typeof city === "string" && city.trim()
+                  ? city.trim().slice(0, 60)
+                  : null,
+            }
+          : {}),
         ...(avatar !== undefined ? { avatar } : {}),
         ...(coverImage !== undefined ? { coverImage } : {}),
         ...(validDmPolicy ? { dmPolicy: validDmPolicy } : {}),
@@ -259,6 +327,10 @@ export async function PATCH(req: Request) {
         displayName: true,
         username: true,
         bio: true,
+        headline: true,
+        website: true,
+        countryCode: true,
+        city: true,
         avatar: true,
         coverImage: true,
         dmPolicy: true,

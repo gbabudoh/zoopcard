@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Calendar, CheckCircle2, Loader2, Mail } from "lucide-react";
+import { ArrowLeft, Calendar, CheckCircle2, Link2, Loader2, Mail, MapPin } from "lucide-react";
 import ZoopCard from "@/components/zoop/ZoopCard";
 import FollowListModal from "@/components/profile/FollowListModal";
 import FollowButton from "@/components/profile/FollowButton";
+import { countryCodeToFlag, countryCodeToName } from "@/lib/country-flag";
 import type { ZoopData } from "@/types";
 
 interface PublicProfile {
@@ -13,6 +14,10 @@ interface PublicProfile {
   username: string;
   displayName: string;
   bio: string;
+  headline?: string;
+  website?: string;
+  countryCode?: string;
+  city?: string;
   avatar: string | null;
   coverImage: string | null;
   verified: boolean;
@@ -218,13 +223,39 @@ export default function PublicProfileView({ username }: { username: string }) {
               </span>
             )}
           </div>
+          {profile.headline && (
+            <p className="mt-1 text-xs font-medium text-accent">{profile.headline}</p>
+          )}
         </div>
 
         {profile.bio && (
-          <p className="text-[15px] text-text-primary leading-relaxed mb-3">{profile.bio}</p>
+          <p className="text-[15px] text-text-primary leading-relaxed mb-3 whitespace-pre-wrap">{profile.bio}</p>
         )}
 
-        <div className="text-xs text-muted mb-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted mb-3">
+          {(profile.city || profile.countryCode) && (
+            <span className="inline-flex items-center gap-1 text-text-secondary">
+              <MapPin className="w-3.5 h-3.5 text-muted" />
+              {profile.countryCode ? `${countryCodeToFlag(profile.countryCode)} ` : ""}
+              {[
+                profile.city,
+                profile.countryCode ? countryCodeToName(profile.countryCode) : "",
+              ]
+                .filter(Boolean)
+                .join(", ")}
+            </span>
+          )}
+          {profile.website && (
+            <a
+              href={profile.website}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-accent hover:underline"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              {profile.website.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}
+            </a>
+          )}
           <span className="inline-flex items-center gap-1">
             <Calendar className="w-3.5 h-3.5" />
             {formatJoined(profile.createdAt)}

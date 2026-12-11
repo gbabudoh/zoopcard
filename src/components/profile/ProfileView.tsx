@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -13,11 +14,14 @@ import {
   Loader2,
   Camera,
   Trash2,
+  Link2,
+  MapPin,
 } from "lucide-react";
 import ZoopCard from "@/components/zoop/ZoopCard";
 import FollowListModal from "@/components/profile/FollowListModal";
 import FollowButton from "@/components/profile/FollowButton";
 import { uploadProfileImage } from "@/lib/profile-image-upload";
+import { countryCodeToFlag, countryCodeToName, getCountryOptions } from "@/lib/country-flag";
 import type { ZoopData } from "@/types";
 
 type ProfileTab = "zoops" | "rails" | "media" | "likes" | "archived" | "followers" | "following";
@@ -39,6 +43,10 @@ interface ProfileData {
   displayName: string;
   username: string;
   bio: string;
+  headline?: string;
+  website?: string;
+  countryCode?: string;
+  city?: string;
   avatar: string | null;
   coverImage: string | null;
   verified: boolean;
@@ -90,6 +98,12 @@ export default function ProfileView() {
 
   const [draftName, setDraftName] = useState("");
   const [draftBio, setDraftBio] = useState("");
+  const [draftHeadline, setDraftHeadline] = useState("");
+  const [draftWebsite, setDraftWebsite] = useState("");
+  const [draftCountryCode, setDraftCountryCode] = useState("");
+  const [draftCity, setDraftCity] = useState("");
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const countryOptions = useMemo(() => getCountryOptions(), []);
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -221,6 +235,11 @@ export default function ProfileView() {
     if (!profile) return;
     setDraftName(profile.displayName);
     setDraftBio(profile.bio);
+    setDraftHeadline(profile.headline ?? "");
+    setDraftWebsite(profile.website ?? "");
+    setDraftCountryCode(profile.countryCode ?? "");
+    setDraftCity(profile.city ?? "");
+    setSaveError(null);
     setUploadError(null);
     setEditing(true);
   }
@@ -229,27 +248,41 @@ export default function ProfileView() {
     e.preventDefault();
     if (!profile || saving) return;
     setSaving(true);
+    setSaveError(null);
 
     try {
       const res = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ displayName: draftName, bio: draftBio }),
+        body: JSON.stringify({
+          displayName: draftName,
+          bio: draftBio,
+          headline: draftHeadline,
+          website: draftWebsite,
+          countryCode: draftCountryCode,
+          city: draftCity,
+        }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setProfile((prev) =>
-          prev
-            ? {
-                ...prev,
-                displayName: data.profile.displayName,
-                bio: data.profile.bio ?? "",
-              }
-            : prev
-        );
-        setEditing(false);
-        router.refresh();
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setSaveError(data?.error ?? "Could not save profile.");
+        return;
       }
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              displayName: data.profile.displayName,
+              bio: data.profile.bio ?? "",
+              headline: data.profile.headline ?? "",
+              website: data.profile.website ?? "",
+              countryCode: data.profile.countryCode ?? "",
+              city: data.profile.city ?? "",
+            }
+          : prev
+      );
+      setEditing(false);
+      router.refresh();
     } finally {
       setSaving(false);
     }
@@ -438,15 +471,41 @@ export default function ProfileView() {
             {profile.verified && <CheckCircle2 className="w-4 h-4 text-accent" />}
           </div>
           <p className="text-sm text-muted">@{profile.username}</p>
+          {profile.headline && (
+            <p className="mt-1 text-xs font-medium text-accent">{profile.headline}</p>
+          )}
         </div>
 
         {/* Bio */}
         {profile.bio && (
-          <p className="text-[15px] text-text-primary leading-relaxed mb-3">{profile.bio}</p>
+          <p className="text-[15px] text-text-primary leading-relaxed mb-3 whitespace-pre-wrap">{profile.bio}</p>
         )}
 
         {/* Metadata Row */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted mb-3">
+          {(profile.city || profile.countryCode) && (
+            <span className="inline-flex items-center gap-1 text-text-secondary">
+              <MapPin className="w-3.5 h-3.5 text-muted" />
+              {profile.countryCode ? `${countryCodeToFlag(profile.countryCode)} ` : ""}
+              {[
+                profile.city,
+                profile.countryCode ? countryCodeToName(profile.countryCode) : "",
+              ]
+                .filter(Boolean)
+                .join(", ")}
+            </span>
+          )}
+          {profile.website && (
+            <a
+              href={profile.website}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-accent hover:underline"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              {profile.website.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}
+            </a>
+          )}
           <span className="inline-flex items-center gap-1">
             <Calendar className="w-3.5 h-3.5" />
             {formatJoined(profile.createdAt)}
@@ -621,90 +680,160 @@ export default function ProfileView() {
       )}
 
       {/* Edit Profile Modal */}
-      {editing && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Edit profile"
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-        >
-          <div className="w-full max-w-md bg-card border border-border rounded-2xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEditing(false)}
-                  aria-label="Close"
-                  className="p-1.5 rounded-full text-muted hover:text-text-primary hover:bg-subtle transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-                <h3 className="text-sm font-bold text-text-primary">Edit profile</h3>
-              </div>
-              <button
-                type="submit"
-                form="edit-profile-form"
-                disabled={saving}
-                className="px-4 py-1.5 rounded-full bg-cta-dark text-cta-dark-text text-xs font-semibold hover:bg-cta-dark-hover disabled:opacity-50 transition-colors cursor-pointer"
-              >
-                {saving ? "Saving..." : "Save"}
-              </button>
-            </div>
-
-            <form id="edit-profile-form" onSubmit={saveProfile} className="p-4 space-y-4">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => avatarInputRef.current?.click()}
-                  className="px-3 py-1.5 rounded-full bg-subtle border border-border text-xs font-medium text-text-primary hover:border-text-muted/50 cursor-pointer inline-flex items-center gap-1.5"
-                >
-                  <Camera className="w-3.5 h-3.5 text-accent" />
-                  Change Avatar
-                </button>
-                {profile.avatar && (
+      {editing &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit profile"
+            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <div className="w-full max-w-lg max-h-[90vh] bg-card border border-border rounded-2xl shadow-xl flex flex-col overflow-hidden">
+              <div className="px-4 py-3 border-b border-border flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => handleRemoveImage("avatar")}
-                    className="text-xs font-medium text-badge-closed-text hover:underline cursor-pointer"
+                    onClick={() => setEditing(false)}
+                    aria-label="Close"
+                    className="p-1.5 rounded-full text-muted hover:text-text-primary hover:bg-subtle transition-colors cursor-pointer"
                   >
-                    Remove avatar
+                    <X className="w-4 h-4" />
                   </button>
-                )}
+                  <h3 className="text-sm font-bold text-text-primary">Edit profile</h3>
+                </div>
                 <button
-                  type="button"
-                  onClick={() => coverInputRef.current?.click()}
-                  className="px-3 py-1.5 rounded-full bg-subtle border border-border text-xs font-medium text-text-primary hover:border-text-muted/50 cursor-pointer inline-flex items-center gap-1.5"
+                  type="submit"
+                  form="edit-profile-form"
+                  disabled={saving}
+                  className="px-4 py-1.5 rounded-full bg-cta-dark text-cta-dark-text text-xs font-semibold hover:bg-cta-dark-hover disabled:opacity-50 transition-colors cursor-pointer"
                 >
-                  <Camera className="w-3.5 h-3.5 text-accent" />
-                  Change Cover
+                  {saving ? "Saving..." : "Save"}
                 </button>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1">Display Name</label>
-                <input
-                  type="text"
-                  value={draftName}
-                  onChange={(e) => setDraftName(e.target.value)}
-                  maxLength={50}
-                  required
-                  className="w-full px-3.5 py-2 rounded-xl bg-subtle border border-border text-sm text-text-primary focus:outline-none focus:bg-card focus:border-accent focus:ring-1 focus:ring-accent"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1">Bio</label>
-                <textarea
-                  value={draftBio}
-                  onChange={(e) => setDraftBio(e.target.value)}
-                  maxLength={160}
-                  rows={3}
-                  className="w-full px-3.5 py-2 rounded-xl bg-subtle border border-border text-sm text-text-primary resize-none focus:outline-none focus:bg-card focus:border-accent focus:ring-1 focus:ring-accent"
-                />
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+              <form id="edit-profile-form" onSubmit={saveProfile} className="p-4 space-y-4 overflow-y-auto">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => avatarInputRef.current?.click()}
+                    className="px-3 py-1.5 rounded-full bg-subtle border border-border text-xs font-medium text-text-primary hover:border-text-muted/50 cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Camera className="w-3.5 h-3.5 text-accent" />
+                    Change Avatar
+                  </button>
+                  {profile.avatar && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveImage("avatar")}
+                      className="text-xs font-medium text-badge-closed-text hover:underline cursor-pointer"
+                    >
+                      Remove avatar
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => coverInputRef.current?.click()}
+                    className="px-3 py-1.5 rounded-full bg-subtle border border-border text-xs font-medium text-text-primary hover:border-text-muted/50 cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Camera className="w-3.5 h-3.5 text-accent" />
+                    Change Cover
+                  </button>
+                </div>
+
+                {saveError && (
+                  <p className="text-xs font-medium text-badge-closed-text">{saveError}</p>
+                )}
+
+                <div>
+                  <label className="block text-xs font-medium text-muted mb-1">Display Name</label>
+                  <input
+                    type="text"
+                    value={draftName}
+                    onChange={(e) => setDraftName(e.target.value)}
+                    maxLength={50}
+                    required
+                    className="w-full px-3.5 py-2 rounded-xl bg-subtle border border-border text-sm text-text-primary focus:outline-none focus:bg-card focus:border-accent focus:ring-1 focus:ring-accent"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-muted mb-1">
+                    Headline / Role <span className="text-text-muted font-normal">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={draftHeadline}
+                    onChange={(e) => setDraftHeadline(e.target.value)}
+                    maxLength={80}
+                    placeholder="e.g. AI Architect · Founder"
+                    className="w-full px-3.5 py-2 rounded-xl bg-subtle border border-border text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:bg-card focus:border-accent focus:ring-1 focus:ring-accent"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-muted mb-1">Bio</label>
+                  <textarea
+                    value={draftBio}
+                    onChange={(e) => setDraftBio(e.target.value)}
+                    maxLength={160}
+                    rows={3}
+                    placeholder="Tell people what you zoop about..."
+                    className="w-full px-3.5 py-2 rounded-xl bg-subtle border border-border text-sm text-text-primary placeholder:text-text-muted resize-none focus:outline-none focus:bg-card focus:border-accent focus:ring-1 focus:ring-accent"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-muted mb-1">
+                      Country <span className="text-text-muted font-normal">(optional)</span>
+                    </label>
+                    <select
+                      value={draftCountryCode}
+                      onChange={(e) => setDraftCountryCode(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-subtle border border-border text-sm text-text-primary focus:outline-none focus:bg-card focus:border-accent focus:ring-1 focus:ring-accent"
+                    >
+                      <option value="">Not specified</option>
+                      {countryOptions.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.flag} {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-muted mb-1">
+                      City <span className="text-text-muted font-normal">(optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={draftCity}
+                      onChange={(e) => setDraftCity(e.target.value)}
+                      maxLength={60}
+                      placeholder="e.g. London, Lagos"
+                      className="w-full px-3.5 py-2 rounded-xl bg-subtle border border-border text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:bg-card focus:border-accent focus:ring-1 focus:ring-accent"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-muted mb-1">
+                    Website <span className="text-text-muted font-normal">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={draftWebsite}
+                    onChange={(e) => setDraftWebsite(e.target.value)}
+                    maxLength={200}
+                    placeholder="https://yourwebsite.com"
+                    className="w-full px-3.5 py-2 rounded-xl bg-subtle border border-border text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:bg-card focus:border-accent focus:ring-1 focus:ring-accent"
+                  />
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
       {followModal && (
         <FollowListModal
           userId={profile.id}

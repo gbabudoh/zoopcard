@@ -36,9 +36,9 @@ import {
 } from "@/lib/writing-assistant";
 
 const cardTypeOptions: { value: CardType; label: string; icon: typeof Globe; desc: string }[] = [
-  { value: "OPEN", label: "Open Card", icon: Globe, desc: "Anyone can reply" },
-  { value: "CIRCLE", label: "Circle", icon: Users, desc: "Followers only" },
-  { value: "CLOSED", label: "Closed Card", icon: Lock, desc: "You approve replies" },
+  { value: "OPEN", label: "Open Zoop", icon: Globe, desc: "Anyone can reply" },
+  { value: "CIRCLE", label: "Circle Zoop", icon: Users, desc: "Followers only" },
+  { value: "CLOSED", label: "Closed Zoop", icon: Lock, desc: "You approve replies" },
 ];
 
 function renderPreviewContent(text: string) {
@@ -748,7 +748,7 @@ export default function ComposeZoop({
                   onClick={() => setCardType(writerSuggestions.recommendedCard)}
                   className="text-accent hover:underline cursor-pointer"
                 >
-                  Try {writerSuggestions.recommendedCard === "CIRCLE" ? "Circle" : writerSuggestions.recommendedCard === "CLOSED" ? "Closed Card" : "Open Card"}
+                  Try {writerSuggestions.recommendedCard === "CIRCLE" ? "Circle Zoop" : writerSuggestions.recommendedCard === "CLOSED" ? "Closed Zoop" : "Open Zoop"}
                 </button>
               )}
             </div>

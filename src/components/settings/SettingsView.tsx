@@ -35,9 +35,9 @@ const defaultCardOptions: {
   desc: string;
   icon: typeof Globe;
 }[] = [
-  { value: "OPEN", label: "Open Card", desc: "Anyone can reply to your rail", icon: Globe },
-  { value: "CIRCLE", label: "Circle", desc: "Only your followers can reply", icon: Users },
-  { value: "CLOSED", label: "Closed Card", desc: "You approve every reply", icon: Lock },
+  { value: "OPEN", label: "Open Zoop", desc: "Anyone can reply to your rail", icon: Globe },
+  { value: "CIRCLE", label: "Circle Zoop", desc: "Only your followers can reply", icon: Users },
+  { value: "CLOSED", label: "Closed Zoop", desc: "You approve every reply", icon: Lock },
 ];
 
 function SettingSwitch({

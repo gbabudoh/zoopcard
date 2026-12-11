@@ -16,6 +16,10 @@ model User {
   passwordHash  String?
   avatar        String?
   bio           String?
+  headline      String?
+  website       String?
+  countryCode   String?
+  city          String?
   coverImage    String?
   verified      Boolean       @default(false)
   role          UserRole      @default(USER)
