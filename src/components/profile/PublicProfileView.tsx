@@ -198,13 +198,15 @@ export default function PublicProfileView({ username }: { username: string }) {
       <div className="px-4 pb-4 border-b border-border">
         <div className="flex items-end justify-between -mt-10 sm:-mt-12 mb-3 relative z-10">
           <div className="relative w-20 h-20 sm:w-24 sm:h-24">
-            <div className="w-full h-full rounded-full bg-cta-dark text-cta-dark-text border-4 border-card overflow-hidden flex items-center justify-center text-2xl font-bold">
-              {profile.avatar ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={profile.avatar} alt={profile.displayName} className="w-full h-full object-cover" />
-              ) : (
-                profile.displayName.charAt(0).toUpperCase()
-              )}
+            <div className="w-full h-full rounded-full p-1 bg-card ring-1 ring-border shadow-sm">
+              <div className="w-full h-full rounded-full bg-cta-dark text-cta-dark-text overflow-hidden ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-2xl font-bold">
+                {profile.avatar ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={profile.avatar} alt={profile.displayName} className="w-full h-full object-cover" />
+                ) : (
+                  profile.displayName.charAt(0).toUpperCase()
+                )}
+              </div>
             </div>
             {profile.isOnline && (
               <span
