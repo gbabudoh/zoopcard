@@ -27,7 +27,7 @@ import {
   Ban,
 } from "lucide-react";
 import { VIOLATION_RULES, type ViolationCategoryKey } from "@/lib/safety";
-import { extractVideoLinksFromText } from "@/lib/video-embed";
+import { extractVideoLinksFromText, stripVideoLinksFromText } from "@/lib/video-embed";
 import VideoEmbedCard from "@/components/zoop/VideoEmbedCard";
 import EmojiPicker from "@/components/zoop/EmojiPicker";
 import type { CardData, ZoopData } from "@/types";
@@ -604,19 +604,26 @@ export default function ZoopCard({
             </div>
           </div>
 
-          {/* Body */}
-          <p className="text-[15px] leading-relaxed mb-3 whitespace-pre-wrap">{zoop.content}</p>
-
-          {/* Video Link Embeds */}
+          {/* Body & Video Link Embeds */}
           {(() => {
             const embeds = extractVideoLinksFromText(zoop.content);
-            if (embeds.length === 0) return null;
+            const displayText =
+              embeds.length > 0 ? stripVideoLinksFromText(zoop.content) : zoop.content;
             return (
-              <div className="space-y-2 mb-3">
-                {embeds.map((embed) => (
-                  <VideoEmbedCard key={embed.embedUrl} embed={embed} />
-                ))}
-              </div>
+              <>
+                {displayText && (
+                  <p className="text-[15px] leading-relaxed mb-3 whitespace-pre-wrap">
+                    {displayText}
+                  </p>
+                )}
+                {embeds.length > 0 && (
+                  <div className="space-y-2 mb-3">
+                    {embeds.map((embed) => (
+                      <VideoEmbedCard key={embed.embedUrl} embed={embed} />
+                    ))}
+                  </div>
+                )}
+              </>
             );
           })()}
 

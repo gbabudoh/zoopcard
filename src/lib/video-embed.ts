@@ -100,3 +100,16 @@ export function extractVideoLinksFromText(text: string): VideoEmbed[] {
 
   return results;
 }
+
+/**
+ * Strips recognized video embed URLs from display text so the raw URL
+ * is not duplicated above the rendered VideoEmbedCard.
+ */
+export function stripVideoLinksFromText(text: string): string {
+  return text
+    .replace(URL_IN_TEXT_RE, (match) => (parseVideoLink(match) ? "" : match))
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}

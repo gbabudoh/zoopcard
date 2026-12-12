@@ -26,7 +26,7 @@ import { ACCEPT_ATTRIBUTE, MAX_ATTACHMENTS, VIDEO_TYPES } from "@/lib/media-cons
 import { useMediaUploads } from "@/lib/useMediaUploads";
 import EmojiPicker from "@/components/zoop/EmojiPicker";
 import VideoEmbedCard from "@/components/zoop/VideoEmbedCard";
-import { extractVideoLinksFromText, parseVideoLink } from "@/lib/video-embed";
+import { extractVideoLinksFromText, parseVideoLink, stripVideoLinksFromText } from "@/lib/video-embed";
 import {
   analyzeToneWithTFJS,
   analyzeWriting,
@@ -370,11 +370,13 @@ export default function ComposeZoop({
               </div>
 
               <p className="mt-1.5 text-[15px] leading-relaxed text-text-primary whitespace-pre-wrap break-words">
-                {content.trim() ? (
-                  renderPreviewContent(content)
-                ) : (
-                  <span className="text-text-muted italic">Your zoop preview will appear here...</span>
-                )}
+                {(() => {
+                  const previewText =
+                    videoEmbeds.length > 0 ? stripVideoLinksFromText(content) : content.trim();
+                  if (previewText) return renderPreviewContent(previewText);
+                  if (videoEmbeds.length > 0) return null;
+                  return <span className="text-text-muted italic">Your zoop preview will appear here...</span>;
+                })()}
               </p>
 
               {media.attachments.length > 0 && (

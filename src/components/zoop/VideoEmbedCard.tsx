@@ -43,9 +43,9 @@ export default function VideoEmbedCard({
           href={embed.originalUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 truncate hover:text-accent hover:underline max-w-[240px]"
+          className="inline-flex items-center gap-1 hover:text-accent hover:underline"
         >
-          <span className="truncate">{embed.originalUrl}</span>
+          <span>{embed.kind === "direct" ? "Open video" : `Watch on ${embed.label}`}</span>
           <ExternalLink className="w-3 h-3 shrink-0" />
         </a>
       </div>
