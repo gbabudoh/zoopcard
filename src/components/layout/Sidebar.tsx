@@ -65,6 +65,7 @@ export default function Sidebar({
     followers: user?.followersCount ?? 0,
   });
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+  const [unreadMsgCount, setUnreadMsgCount] = useState(0);
 
   useEffect(() => {
     function syncCounts() {
@@ -99,16 +100,35 @@ export default function Sidebar({
         .catch(() => {});
     }
 
+    function syncMsgCount() {
+      fetch("/api/messages?countOnly=1")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!cancelled && typeof data?.totalUnreadCount === "number") {
+            setUnreadMsgCount(data.totalUnreadCount);
+          }
+        })
+        .catch(() => {});
+    }
+
     syncNotifCount();
-    const intervalId = setInterval(syncNotifCount, 30_000);
+    syncMsgCount();
+    const intervalId = setInterval(() => {
+      syncNotifCount();
+      syncMsgCount();
+    }, 30_000);
     window.addEventListener("zoopcard-notifications-change", syncNotifCount);
+    window.addEventListener("zoopcard-messages-change", syncMsgCount);
     window.addEventListener("focus", syncNotifCount);
+    window.addEventListener("focus", syncMsgCount);
 
     return () => {
       cancelled = true;
       clearInterval(intervalId);
       window.removeEventListener("zoopcard-notifications-change", syncNotifCount);
+      window.removeEventListener("zoopcard-messages-change", syncMsgCount);
       window.removeEventListener("focus", syncNotifCount);
+      window.removeEventListener("focus", syncMsgCount);
     };
   }, [user?.id]);
 
@@ -153,6 +173,11 @@ export default function Sidebar({
                 {item.href === "/notifications" && unreadNotifCount > 0 && (
                   <span className="ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-badge-closed-bg text-badge-closed-text leading-none">
                     {unreadNotifCount > 99 ? "99+" : unreadNotifCount}
+                  </span>
+                )}
+                {item.href === "/messages" && unreadMsgCount > 0 && (
+                  <span className="ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-badge-closed-bg text-badge-closed-text leading-none">
+                    {unreadMsgCount > 99 ? "99+" : unreadMsgCount}
                   </span>
                 )}
               </Link>

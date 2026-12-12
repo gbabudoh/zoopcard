@@ -115,6 +115,7 @@ export default function MessagesView() {
         setConversations((prev) =>
           prev.map((c) => (c.id === convId ? { ...c, unread: false } : c))
         );
+        window.dispatchEvent(new Event("zoopcard-messages-change"));
       }
     } finally {
       setLoadingThread(false);
@@ -283,12 +284,14 @@ export default function MessagesView() {
     if (action === "decline") {
       selectConversation(null);
       await loadConversations();
+      window.dispatchEvent(new Event("zoopcard-messages-change"));
       return;
     }
     if (action === "accept") {
       setTab("inbox");
     }
     await Promise.all([loadThread(selectedId), loadConversations()]);
+    window.dispatchEvent(new Event("zoopcard-messages-change"));
   }
 
   const inboxItems = useMemo(

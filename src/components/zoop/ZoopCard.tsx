@@ -526,7 +526,7 @@ export default function ZoopCard({
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
                 aria-label="More options"
-                className="text-muted hover:text-foreground p-1 rounded-lg hover:bg-subtle opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer"
+                className="text-muted hover:text-foreground p-1.5 rounded-lg hover:bg-subtle opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer"
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>
@@ -988,7 +988,7 @@ export default function ZoopCard({
           role="dialog"
           aria-modal="true"
           aria-label="Delete zoop"
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4"
         >
           <div className="w-full max-w-sm bg-card border border-border rounded-2xl overflow-hidden">
             <div className="px-4 py-3 border-b border-border flex items-center justify-between">
@@ -1040,7 +1040,7 @@ export default function ZoopCard({
           role="dialog"
           aria-modal="true"
           aria-label="Report violation"
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4"
         >
           <div className="w-full max-w-md bg-card border border-border rounded-2xl overflow-hidden">
             <div className="px-4 py-3 border-b border-border flex items-center justify-between">

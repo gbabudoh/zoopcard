@@ -15,13 +15,67 @@ async function resolveAvatar(val: string | null): Promise<string | null> {
   return mediaUrl(val);
 }
 
-// GET /api/messages — list active conversations & message requests
-export async function GET() {
+// GET /api/messages — list active conversations & message requests (or countOnly=1 for badge)
+export async function GET(req: Request) {
   try {
     const session = await auth();
     const currentUserId = (session?.user as { id?: string } | undefined)?.id;
     if (!currentUserId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    if (searchParams.get("countOnly") === "1") {
+      const rows = await prisma.conversationParticipant.findMany({
+        where: {
+          userId: currentUserId,
+          conversation: { status: { in: ["ACTIVE", "REQUEST"] } },
+        },
+        select: {
+          lastReadAt: true,
+          conversation: {
+            select: {
+              status: true,
+              initiatorId: true,
+              participants: {
+                where: { userId: { not: currentUserId } },
+                select: { user: { select: { status: true } } },
+              },
+              messages: {
+                orderBy: { createdAt: "desc" },
+                take: 1,
+                select: { senderId: true, createdAt: true },
+              },
+            },
+          },
+        },
+      });
+
+      let unreadCount = 0;
+      let requestCount = 0;
+      for (const p of rows) {
+        const other = p.conversation.participants[0];
+        if (!other || other.user.status !== "ACTIVE") continue;
+        if (p.conversation.status === "REQUEST" && p.conversation.initiatorId !== currentUserId) {
+          requestCount += 1;
+          continue;
+        }
+        const lastMsg = p.conversation.messages[0];
+        if (
+          p.conversation.status === "ACTIVE" &&
+          lastMsg &&
+          lastMsg.senderId !== currentUserId &&
+          (!p.lastReadAt || lastMsg.createdAt > p.lastReadAt)
+        ) {
+          unreadCount += 1;
+        }
+      }
+
+      return NextResponse.json({
+        unreadCount,
+        requestCount,
+        totalUnreadCount: unreadCount + requestCount,
+      });
     }
 
     const [currentUser, participations, myFollows, myFollowers] = await Promise.all([
