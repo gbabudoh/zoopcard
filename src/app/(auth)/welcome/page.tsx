@@ -52,16 +52,16 @@ export default function WelcomePage() {
           <span className="text-xl font-bold tracking-tight text-text-primary">zoopcard</span>
         </Link>
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 lg:hidden">
+          <div className="flex items-center gap-1.5">
             <Link
               href="/login"
-              className="px-3 py-1.5 rounded-full bg-card border border-border text-xs font-semibold text-text-primary hover:border-text-muted/50 transition-colors"
+              className="px-3.5 py-1.5 rounded-full bg-card border border-border text-xs font-semibold text-text-primary hover:border-text-muted/50 transition-colors"
             >
               Login
             </Link>
             <Link
               href="/register"
-              className="px-3 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-white text-xs font-semibold transition-colors"
+              className="px-3.5 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-white text-xs font-semibold transition-colors"
             >
               Register
             </Link>
@@ -71,14 +71,14 @@ export default function WelcomePage() {
       </header>
 
       {/* Split-Screen Gate */}
-      <main className="w-full max-w-6xl mx-auto px-6 py-6 lg:pt-10 lg:pb-12 grid lg:grid-cols-12 gap-12 items-start">
-        {/* Left: Brand Story & Pillars */}
-        <div className="lg:col-span-7 space-y-8">
+      <main className="w-full max-w-6xl mx-auto px-6 py-6 lg:py-12 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        {/* Left: Brand Story */}
+        <div className="lg:col-span-7 space-y-6">
           <div className="space-y-4">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-accent-tint text-accent">
               Social, Safer · Free to join
             </span>
-            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-text-primary leading-[1.12]">
+            <h1 className="text-4xl sm:text-5xl lg:text-[3.25rem] font-bold tracking-tight text-text-primary leading-[1.1]">
               Conversations on <span className="text-accent">your terms.</span>
             </h1>
             <p className="text-base sm:text-lg text-muted max-w-xl leading-relaxed">
@@ -89,44 +89,23 @@ export default function WelcomePage() {
             </p>
           </div>
 
-          <h2 className="text-sm font-bold uppercase tracking-wider text-text-muted">
-            The three ways to zoop
-          </h2>
-
-          <div className="grid sm:grid-cols-3 gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
             {pillars.map((p) => (
-              <div
+              <span
                 key={p.title}
-                className="bg-card border border-border rounded-2xl p-4 space-y-2"
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-card border border-border text-xs font-semibold text-text-primary"
               >
-                <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center ${p.badgeClass}`}
-                >
-                  <p.icon className="w-4 h-4" />
-                </div>
-                <h2 className="text-sm font-bold text-text-primary">{p.title}</h2>
-                <p className="text-xs text-muted leading-relaxed">{p.desc}</p>
-              </div>
+                <span className={`w-5 h-5 rounded-full flex items-center justify-center ${p.badgeClass}`}>
+                  <p.icon className="w-3 h-3" />
+                </span>
+                {p.title}
+              </span>
             ))}
           </div>
 
-          <section aria-labelledby="different-heading" className="bg-card border border-border rounded-2xl p-5 space-y-3">
-            <h2 id="different-heading" className="text-base font-bold text-text-primary">
-              What makes zoopcard different
-            </h2>
-            <p className="text-sm text-muted leading-relaxed">
-              Most social platforms reward outrage, arguments, and endless algorithmic engagement.
-              zoopcard puts you in control from the moment you hit post.
-            </p>
-            <ul className="grid sm:grid-cols-2 gap-2">
-              {differentiators.map((item) => (
-                <li key={item} className="flex items-start gap-2 text-sm text-text-primary">
-                  <CheckCircle2 className="w-4 h-4 text-badge-open-text shrink-0 mt-0.5" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <p className="text-xs text-muted">
+            No outrage algorithms · Clean card rails · 1-to-1 private messages
+          </p>
         </div>
 
         {/* Right: Auth Gate Card */}
@@ -180,6 +159,60 @@ export default function WelcomePage() {
           </div>
         </div>
       </main>
+
+      {/* Full-Width Band: The Three Ways to Zoop */}
+      <section aria-labelledby="ways-heading" className="w-full max-w-6xl mx-auto px-6 pb-10 space-y-4">
+        <div className="space-y-1">
+          <h2 id="ways-heading" className="text-xl sm:text-2xl font-bold tracking-tight text-text-primary">
+            The three ways to zoop
+          </h2>
+          <p className="text-sm text-muted">
+            Pick your conversation rules before you publish — every post, every time.
+          </p>
+        </div>
+        <div className="grid md:grid-cols-3 gap-4">
+          {pillars.map((p) => (
+            <div
+              key={p.title}
+              className="bg-card border border-border rounded-2xl p-5 space-y-2.5"
+            >
+              <div
+                className={`w-9 h-9 rounded-full flex items-center justify-center ${p.badgeClass}`}
+              >
+                <p.icon className="w-4 h-4" />
+              </div>
+              <h3 className="text-base font-bold text-text-primary">{p.title}</h3>
+              <p className="text-sm text-muted leading-relaxed">{p.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Full-Width Band: What Makes zoopcard Different */}
+      <section aria-labelledby="different-heading" className="w-full max-w-6xl mx-auto px-6 pb-12">
+        <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 grid lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-5 space-y-2">
+            <h2 id="different-heading" className="text-xl font-bold tracking-tight text-text-primary">
+              What makes zoopcard different
+            </h2>
+            <p className="text-sm text-muted leading-relaxed">
+              Most social platforms reward outrage, arguments, and endless algorithmic engagement.
+              zoopcard puts you in control from the moment you hit post.
+            </p>
+          </div>
+          <ul className="lg:col-span-7 grid sm:grid-cols-2 gap-3">
+            {differentiators.map((item) => (
+              <li
+                key={item}
+                className="flex items-start gap-2.5 p-3 rounded-xl bg-subtle border border-border text-sm text-text-primary"
+              >
+                <CheckCircle2 className="w-4 h-4 text-badge-open-text shrink-0 mt-0.5" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
       {/* Public Preview: See a Zoop in Action */}
       <section
