@@ -794,7 +794,7 @@ export default function ComposeZoop({
 
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 border-t border-border">
-        <div className="flex items-center gap-0.5 sm:gap-1">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => {
