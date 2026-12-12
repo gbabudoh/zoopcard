@@ -320,13 +320,13 @@ export default function MessagesView() {
   }, [tab, inboxItems, requestItems, search]);
 
   return (
-    <div className="flex flex-col md:flex-row h-[calc(100vh-4rem)] lg:h-screen bg-canvas">
+    <div className="fixed inset-x-0 top-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] z-30 lg:static lg:pt-0 lg:z-auto flex flex-col md:flex-row lg:h-dvh bg-canvas overflow-hidden">
       {/* Left Conversation List */}
       <section
         aria-label="Conversations"
         className={`${
           selectedId ? "hidden md:flex" : "flex"
-        } flex-col w-full md:w-80 border-r border-border bg-card h-full`}
+        } flex-col w-full md:w-80 border-r border-border bg-card h-full min-h-0`}
       >
         <div className="px-4 h-14 border-b border-border flex items-center justify-between gap-2 shrink-0">
           <h1 className="text-lg font-bold tracking-tight text-text-primary">Messages</h1>
@@ -485,7 +485,7 @@ export default function MessagesView() {
         aria-label="Active conversation"
         className={`${
           selectedId ? "flex" : "hidden md:flex"
-        } flex-col flex-1 min-w-0 bg-canvas h-full`}
+        } flex-col flex-1 min-w-0 min-h-0 bg-canvas h-full`}
       >
         {!selectedId ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
