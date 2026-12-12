@@ -5,6 +5,7 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
 import { hashToken } from "./tokens";
+import { sendWelcomeEmail } from "./mailer";
 import { getCurrentRequestMeta, isIpBlocked, recordSecurityEvent } from "./security.server";
 
 const baseAdapter = PrismaAdapter(prisma);
@@ -57,6 +58,12 @@ const adapter = {
         emailVerified: data.emailVerified ?? new Date(),
       },
     });
+    // New OAuth (Google) account — send the welcome email, best-effort.
+    sendWelcomeEmail({
+      to: created.email,
+      displayName: created.displayName,
+      appUrl: process.env.NEXTAUTH_URL || "https://zoopcard.com",
+    }).catch((err) => console.error("Welcome email error:", err));
     return toAdapterUser(created)!;
   },
   async getUser(id: string) {

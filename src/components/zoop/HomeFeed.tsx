@@ -178,8 +178,8 @@ export default function HomeFeed() {
             {activeTab === "following"
               ? followingCount && followingCount > 0
                 ? `You follow ${followingCount} ${followingCount === 1 ? "person" : "people"}, and they haven't posted a zoop yet.`
-                : "Follow people in Explore or post your first zoop above."
-              : "Be the first to post a zoop above and start the conversation."}
+                : "Follow people in Explore or make your first zoop above."
+              : "Make your first zoop above — pick Open, Closed, or Circle before you share."}
           </p>
         </div>
       )}

@@ -16,11 +16,11 @@ const SITE_URL = (
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "zoopcard — Post Zoops, Control Your Conversations",
+    default: "zoopcard — Social, Safer. Conversations on your terms.",
     template: "%s — zoopcard",
   },
   description:
-    "zoopcard is a calmer, safer social network where you post Zoops and control who can reply with Open, Circle, and Closed Card-Rails.",
+    "zoopcard is a social platform built for intentional conversation. You set the rules before you post — Open, Closed, or Circle — and replies stay in clean card rails. No outrage algorithms.",
   keywords: [
     "zoopcard",
     "social media",
@@ -34,15 +34,15 @@ export const metadata: Metadata = {
     type: "website",
     url: SITE_URL,
     siteName: "zoopcard",
-    title: "zoopcard — Post Zoops, Control Your Conversations",
+    title: "zoopcard — Social, Safer. Conversations on your terms.",
     description:
-      "zoopcard is a calmer, safer social network where you post Zoops and control who can reply with Open, Circle, and Closed Card-Rails.",
+      "zoopcard is a social platform built for intentional conversation. You set the rules before you post — Open, Closed, or Circle — and replies stay in clean card rails. No outrage algorithms.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "zoopcard — Post Zoops, Control Your Conversations",
+    title: "zoopcard — Social, Safer. Conversations on your terms.",
     description:
-      "zoopcard is a calmer, safer social network where you post Zoops and control who can reply with Open, Circle, and Closed Card-Rails.",
+      "zoopcard is a social platform built for intentional conversation. You set the rules before you post — Open, Closed, or Circle — and replies stay in clean card rails. No outrage algorithms.",
   },
   robots: {
     index: true,
@@ -111,7 +111,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   url: SITE_URL,
                   logo: `${SITE_URL}/icon-512.png`,
                   description:
-                    "zoopcard is a calmer, safer social network where you post Zoops and control who can reply with Open, Circle, and Closed Card-Rails.",
+                    "zoopcard is a social platform built for intentional conversation. You set the rules before you post — Open, Closed, or Circle — and replies stay in clean card rails. No outrage algorithms.",
                 },
                 {
                   "@type": "WebSite",
@@ -130,7 +130,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   operatingSystem: "Web, iOS, Android",
                   url: SITE_URL,
                   description:
-                    "zoopcard is a calmer, safer social network where you post Zoops and control who can reply with Open, Circle, and Closed Card-Rails.",
+                    "zoopcard is a social platform built for intentional conversation. You set the rules before you post — Open, Closed, or Circle — and replies stay in clean card rails. No outrage algorithms.",
                   offers: {
                     "@type": "Offer",
                     price: "0",

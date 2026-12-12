@@ -68,6 +68,7 @@ export default function ComposeZoop({
   userName,
   userHandle,
   variant = "card",
+  initialContent = "",
 }: {
   onPosted?: () => void;
   userInitial?: string;
@@ -75,8 +76,9 @@ export default function ComposeZoop({
   userName?: string;
   userHandle?: string;
   variant?: "card" | "modal";
+  initialContent?: string;
 }) {
-  const [content, setContent] = useState("");
+  const [content, setContent] = useState(initialContent);
   const [cardType, setCardType] = useState<CardType>("OPEN");
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [showCardTypes, setShowCardTypes] = useState(false);

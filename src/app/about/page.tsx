@@ -4,7 +4,7 @@ import InfoPage from "@/components/legal/InfoPage";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Learn about zoopcard — a calmer, safer social conversation platform built around Open, Circle, and Closed Card-Rails.",
+    "Why zoopcard: social media on your terms. Choose Open, Closed, or Circle before you post, with clean card rails and no outrage algorithms.",
   alternates: { canonical: "/about" },
 };
 

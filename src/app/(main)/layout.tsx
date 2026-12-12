@@ -8,6 +8,7 @@ import Sidebar from "@/components/layout/Sidebar";
 import RightPanel from "@/components/layout/RightPanel";
 import MobileNav from "@/components/layout/MobileNav";
 import PresenceHeartbeat from "@/components/layout/PresenceHeartbeat";
+import OnboardingModal from "@/components/onboarding/OnboardingModal";
 
 async function MainGate({ children }: { children: React.ReactNode }) {
   await connection();
@@ -67,6 +68,7 @@ async function MainGate({ children }: { children: React.ReactNode }) {
       {/* Mobile bottom nav */}
       <MobileNav />
       <PresenceHeartbeat />
+      <OnboardingModal userId={user.id} />
     </div>
   );
 }

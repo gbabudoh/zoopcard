@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateVerificationToken, hashToken } from "@/lib/tokens";
-import { sendVerificationEmail } from "@/lib/mailer";
+import { sendVerificationEmail, sendWelcomeEmail } from "@/lib/mailer";
 
 // POST /api/auth/verify-email — verify email confirmation token
 export async function POST(req: Request) {
@@ -14,7 +14,7 @@ export async function POST(req: Request) {
     const tokenHash = hashToken(token);
     const record = await prisma.emailVerificationToken.findUnique({
       where: { tokenHash },
-      include: { user: { select: { id: true, email: true } } },
+      include: { user: { select: { id: true, email: true, displayName: true } } },
     });
 
     if (!record) {
@@ -41,6 +41,14 @@ export async function POST(req: Request) {
         where: { userId: record.userId },
       }),
     ]);
+
+    // Welcome email is best-effort; never block verification on SMTP.
+    const appUrl = process.env.NEXTAUTH_URL || new URL(req.url).origin;
+    sendWelcomeEmail({
+      to: record.user.email,
+      displayName: record.user.displayName,
+      appUrl,
+    }).catch((err) => console.error("Welcome email error:", err));
 
     return NextResponse.json({ verified: true, email: record.user.email });
   } catch (error) {

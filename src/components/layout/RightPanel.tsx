@@ -147,7 +147,10 @@ export default function RightPanel() {
           About
         </Link>
         <Link href="/guide" className="hover:text-text-primary hover:underline transition-colors">
-          Guide
+          How it works
+        </Link>
+        <Link href="/faq" className="hover:text-text-primary hover:underline transition-colors">
+          FAQ
         </Link>
         <Link href="/guidelines" className="hover:text-text-primary hover:underline transition-colors">
           Guidelines

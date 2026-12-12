@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Globe, Lock, Users, ArrowRight, MessageSquare, Heart, Clock } from "lucide-react";
+import { Globe, Lock, Users, ArrowRight, MessageSquare, Heart, Clock, CheckCircle2 } from "lucide-react";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import { CookieSettingsTrigger } from "@/components/legal/CookieConsentBanner";
 import GoogleAuthButton from "@/components/auth/GoogleAuthButton";
 
 export const metadata: Metadata = {
   title: "Welcome",
-  description: "Conversations on your terms. Join zoopcard to build your card-rail.",
+  description:
+    "Social, Safer — Conversations on your terms. zoopcard is a social platform built for intentional conversation. You set the rules before you post.",
   alternates: { canonical: "/welcome" },
 };
 
@@ -16,20 +17,27 @@ const pillars = [
     icon: Globe,
     badgeClass: "bg-badge-open-bg text-badge-open-text",
     title: "Open Cards",
-    desc: "Public conversations where anyone can add a thoughtful card to the rail.",
+    desc: "Public conversations where anyone can thoughtfully add a card to your rail. Great for asking questions, brainstorming, and open discussion.",
   },
   {
     icon: Lock,
     badgeClass: "bg-badge-closed-bg text-badge-closed-text",
     title: "Closed Cards",
-    desc: "Curated threads where you approve every reply before it joins your rail.",
+    desc: "Curated threads where you approve every reply before it appears. Perfect for sharing drafts, sensitive updates, or careful feedback only.",
   },
   {
     icon: Users,
     badgeClass: "bg-badge-circle-bg text-badge-circle-text",
     title: "Circles",
-    desc: "Intimate spaces for your followers — zero drive-by noise or quote-dunks.",
+    desc: "Intimate spaces for your followers only. No random drive-by noise, no quote dunks. Just quieter, calmer conversation with the people you choose.",
   },
+];
+
+const differentiators = [
+  "Decide who can reply before you share",
+  "Replies live in neat card rails instead of chaotic nested threads",
+  "No outrage-pushing algorithms",
+  "1-to-1 private messages are also available",
 ];
 
 export default function WelcomePage() {
@@ -75,10 +83,15 @@ export default function WelcomePage() {
             </h1>
             <p className="text-base sm:text-lg text-muted max-w-xl leading-relaxed">
               A <strong className="font-semibold text-text-primary">zoop</strong> is a single,
-              intentional post shared on your own terms — wrapped in Open, Closed, or Circle reply
-              control, with replies organized in structured card-rails.
+              intentional post. Choose how people reply before you share. Every zoop opens its own
+              clean card rail, so conversations stay organised instead of spiralling into messy
+              nested threads.
             </p>
           </div>
+
+          <h2 className="text-sm font-bold uppercase tracking-wider text-text-muted">
+            The three ways to zoop
+          </h2>
 
           <div className="grid sm:grid-cols-3 gap-3">
             {pillars.map((p) => (
@@ -96,6 +109,24 @@ export default function WelcomePage() {
               </div>
             ))}
           </div>
+
+          <section aria-labelledby="different-heading" className="bg-card border border-border rounded-2xl p-5 space-y-3">
+            <h2 id="different-heading" className="text-base font-bold text-text-primary">
+              What makes zoopcard different
+            </h2>
+            <p className="text-sm text-muted leading-relaxed">
+              Most social platforms reward outrage, arguments, and endless algorithmic engagement.
+              zoopcard puts you in control from the moment you hit post.
+            </p>
+            <ul className="grid sm:grid-cols-2 gap-2">
+              {differentiators.map((item) => (
+                <li key={item} className="flex items-start gap-2 text-sm text-text-primary">
+                  <CheckCircle2 className="w-4 h-4 text-badge-open-text shrink-0 mt-0.5" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
 
         {/* Right: Auth Gate Card */}
@@ -106,7 +137,7 @@ export default function WelcomePage() {
                 Enter zoopcard
               </h2>
               <p className="text-sm text-muted">
-                Sign in or create an account to access the feed, card-rails, and your circles.
+                Join conversations on your own terms.
               </p>
             </div>
 
@@ -136,7 +167,7 @@ export default function WelcomePage() {
             </div>
 
             <p className="text-[11px] text-muted text-center leading-relaxed">
-              By continuing, you agree to zoopcard&apos;s{" "}
+              By continuing, you agree to our{" "}
               <Link href="/guidelines" className="underline hover:text-text-primary">
                 Community Guidelines
               </Link>{" "}
@@ -160,7 +191,7 @@ export default function WelcomePage() {
             See a zoop in action
           </h2>
           <p className="text-sm text-muted max-w-2xl">
-            Every zoop opens a dedicated card-rail — one organized rail of replies instead of nested reply wars.
+            Every zoop opens its own card rail — one organised rail of replies instead of tangled nested threads.
           </p>
         </div>
 
@@ -302,7 +333,7 @@ export default function WelcomePage() {
           <div className="flex flex-wrap items-center gap-2">
             <span>© 2026 zoopcard</span>
             <span aria-hidden="true">·</span>
-            <span>Free to join · No outrage algorithms.</span>
+            <span>Free to join · Conversations on your terms · No outrage algorithms.</span>
             <span aria-hidden="true">·</span>
             <a
               href="mailto:support@zoopcard.com"
@@ -316,7 +347,10 @@ export default function WelcomePage() {
               About
             </Link>
             <Link href="/guide" className="hover:text-text-primary transition-colors">
-              Guide
+              How it works
+            </Link>
+            <Link href="/faq" className="hover:text-text-primary transition-colors">
+              FAQ
             </Link>
             <Link href="/guidelines" className="hover:text-text-primary transition-colors">
               Guidelines

@@ -12,6 +12,7 @@ const PUBLIC_ALLOW = [
   "/",
   "/explore",
   "/guide",
+  "/faq",
   "/welcome",
   "/about",
   "/guidelines",

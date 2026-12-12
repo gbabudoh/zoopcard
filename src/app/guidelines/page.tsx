@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ShieldCheck, CheckCircle2, AlertTriangle } from "lucide-react";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import { CookieSettingsTrigger } from "@/components/legal/CookieConsentBanner";
+import { InfoSectionList } from "@/components/legal/InfoPage";
 import {
   ENFORCEMENT_LADDER,
   PERMISSIBLE_PRINCIPLES,
@@ -12,7 +13,7 @@ import {
 export const metadata: Metadata = {
   title: "Community Guidelines & Violation Policies",
   description:
-    "zoopcard platform principles, permissible speech standards, and zero-tolerance violation rules.",
+    "zoopcard Community Guidelines: intentional, thoughtful conversation. Respect every poster's Open, Closed, or Circle boundaries.",
   alternates: { canonical: "/guidelines" },
 };
 
@@ -34,16 +35,22 @@ export default function GuidelinesPage() {
         <section className="space-y-2">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-accent-tint text-accent">
             <ShieldCheck className="w-3.5 h-3.5" />
-            Platform Standards &amp; Safety
+            Community Guidelines
           </span>
           <h1 className="text-3xl font-bold tracking-tight text-text-primary">
-            Community Guidelines &amp; Violation Rules
+            Intentional, thoughtful conversation
           </h1>
           <p className="text-sm text-text-secondary max-w-2xl leading-relaxed">
-            zoopcard is built on clear boundaries: healthy debate is welcome; threats, racism,
-            targeted abuse, bullying, harassment, and abusive foul language are not.
+            Everyone gets to set the rules for their own zoops, and we all respect those
+            boundaries.
           </p>
         </section>
+
+        <InfoSectionList slug="guidelines" />
+
+        <h2 className="text-xl font-bold tracking-tight text-text-primary pt-2">
+          Detailed violation rules &amp; enforcement
+        </h2>
 
         {/* Permissible Principles */}
         <section className="space-y-3">
@@ -112,7 +119,10 @@ export default function GuidelinesPage() {
             About
           </Link>
           <Link href="/guide" className="hover:text-text-primary transition-colors">
-            Guide
+            How it works
+          </Link>
+          <Link href="/faq" className="hover:text-text-primary transition-colors">
+            FAQ
           </Link>
           <Link href="/guidelines" className="hover:text-text-primary transition-colors">
             Guidelines

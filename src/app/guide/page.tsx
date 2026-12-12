@@ -20,9 +20,9 @@ import ThemeToggle from "@/components/layout/ThemeToggle";
 import { CookieSettingsTrigger } from "@/components/legal/CookieConsentBanner";
 
 export const metadata: Metadata = {
-  title: "User Guide",
+  title: "How It Works",
   description:
-    "Learn how to use zoopcard: Open, Closed, and Circle cards, card-rails, feeds, and privacy controls.",
+    "How zoopcard works: pick Open, Closed, or Circle before you publish your zoop. Every zoop gets its own tidy card rail. No outrage algorithms.",
   alternates: { canonical: "/guide" },
 };
 
@@ -32,6 +32,7 @@ const quickLinks = [
   { href: "#card-rails", label: "Card-Rails" },
   { href: "#discover", label: "Explore & Search" },
   { href: "#privacy", label: "Profile & Privacy" },
+  { href: "/faq", label: "FAQ" },
 ];
 
 export default function UserGuidePage() {
@@ -58,15 +59,21 @@ export default function UserGuidePage() {
         <section className="space-y-4">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-accent-tint text-accent">
             <BookOpen className="w-3.5 h-3.5" />
-            Complete User Guide
+            How It Works
           </div>
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-text-primary">
-            How to use zoopcard
+            Conversations on your terms
           </h1>
           <p className="text-base text-text-secondary max-w-2xl leading-relaxed">
-            zoopcard is built for calm, intentional conversations. Instead of chaotic reply wars
-            and outrage algorithms, you control who can reply to every post using Card Types and
-            structured Card-Rails.
+            When you share on most social platforms, you hit “post” and hope for the best.
+            Replies can spiral into messy, unpredictable threads, and algorithms often prioritise
+            loud, divisive content.
+          </p>
+          <p className="text-base text-text-secondary max-w-2xl leading-relaxed">
+            On zoopcard, you pick your conversation rules before you publish your zoop. Choose
+            Open, Closed, or Circle. Every zoop gets its own tidy card rail for replies, so
+            conversations stay organised. You stay in control — no unwelcome noise, no random
+            quote dunks, and no outrage-driven algorithms pushing content at you.
           </p>
 
           {/* Quick Jump Pills */}
@@ -86,14 +93,11 @@ export default function UserGuidePage() {
         {/* What is a Zoop? */}
         <section className="bg-accent-tint/60 border border-accent/20 rounded-2xl p-6 space-y-2">
           <p className="text-xs font-bold uppercase tracking-wider text-accent">
-            The Zoopcard Dictionary
+            What is a zoop?
           </p>
           <p className="text-sm sm:text-base text-text-primary leading-relaxed">
-            <strong className="font-bold">Zoop</strong>{" "}
-            <span className="text-text-secondary italic">(noun / verb)</span> — A single,
-            intentional post shared on your own terms, wrapped in your choice of Open, Circle, or
-            Closed reply control. To <em className="font-medium not-italic">Zoop</em> is to start
-            a conversation where you set the rules for every reply.
+            A zoop is your post. Before you publish it, you pick your conversation setting: Open,
+            Closed, or Circle. Every zoop has its own dedicated card rail for replies.
           </p>
         </section>
 
@@ -172,8 +176,8 @@ export default function UserGuidePage() {
                 Circle Card
               </span>
               <p className="text-xs text-text-secondary leading-relaxed">
-                Followers-only thread. Only people who follow you can add cards to the rail—ideal
-                for close community check-ins without drive-by noise.
+                Followers-only zoop. Only people who follow you can see the zoop and add cards to
+                the rail. No random drive-by noise — just quieter conversation with the people you choose.
               </p>
             </div>
 
@@ -299,78 +303,18 @@ export default function UserGuidePage() {
           </ul>
         </section>
 
-        {/* Frequently Asked Questions (Capsule Content + FAQPage Schema) */}
-        <section id="faq" className="bg-card border border-border rounded-2xl p-6 space-y-4">
-          <h2 className="text-lg font-bold text-text-primary">Frequently Asked Questions</h2>
-          <div className="space-y-4">
-            <div className="bg-subtle border border-border rounded-xl p-4 space-y-1">
-              <h3 className="text-sm font-bold text-text-primary">What is a Zoop?</h3>
-              <p className="text-xs text-text-secondary leading-relaxed">
-                A Zoop (noun / verb) is a single, intentional post shared on your own terms, wrapped in your choice of Open, Circle, or Closed reply control. To Zoop is to start a conversation where you set the rules for every reply.
-              </p>
-            </div>
-            <div className="bg-subtle border border-border rounded-xl p-4 space-y-1">
-              <h3 className="text-sm font-bold text-text-primary">What is zoopcard?</h3>
-              <p className="text-xs text-text-secondary leading-relaxed">
-                zoopcard is a calmer, safer social conversation platform where authors choose who can reply to every post using Open Cards, Circle Cards, and Closed Cards instead of chaotic reply wars.
-              </p>
-            </div>
-            <div className="bg-subtle border border-border rounded-xl p-4 space-y-1">
-              <h3 className="text-sm font-bold text-text-primary">How do Open, Circle, and Closed Cards work on zoopcard?</h3>
-              <p className="text-xs text-text-secondary leading-relaxed">
-                Open Cards allow anyone on zoopcard to reply, Circle Cards restrict replies to followers, and Closed Cards hold replies in a moderation queue until the author approves them.
-              </p>
-            </div>
-            <div className="bg-subtle border border-border rounded-xl p-4 space-y-1">
-              <h3 className="text-sm font-bold text-text-primary">How does zoopcard protect Direct Messages from spam?</h3>
-              <p className="text-xs text-text-secondary leading-relaxed">
-                zoopcard lets users restrict Direct Messages to Mutuals, People you follow, or Everyone, routing unfamiliar senders into a Message Requests folder with a one-message limit until accepted.
-              </p>
-            </div>
+        {/* FAQ */}
+        <section id="faq" className="bg-card border border-border rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-bold text-text-primary">Still have questions?</h2>
+            <p className="text-sm text-muted mt-1">Zoops, card rails, privacy and messages explained.</p>
           </div>
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{
-              __html: JSON.stringify({
-                "@context": "https://schema.org",
-                "@type": "FAQPage",
-                mainEntity: [
-                  {
-                    "@type": "Question",
-                    name: "What is a Zoop?",
-                    acceptedAnswer: {
-                      "@type": "Answer",
-                      text: "A Zoop (noun / verb) is a single, intentional post shared on your own terms, wrapped in your choice of Open, Circle, or Closed reply control. To Zoop is to start a conversation where you set the rules for every reply.",
-                    },
-                  },
-                  {
-                    "@type": "Question",
-                    name: "What is zoopcard?",
-                    acceptedAnswer: {
-                      "@type": "Answer",
-                      text: "zoopcard is a calmer, safer social conversation platform where authors choose who can reply to every post using Open Cards, Circle Cards, and Closed Cards instead of chaotic reply wars.",
-                    },
-                  },
-                  {
-                    "@type": "Question",
-                    name: "How do Open, Circle, and Closed Cards work on zoopcard?",
-                    acceptedAnswer: {
-                      "@type": "Answer",
-                      text: "Open Cards allow anyone on zoopcard to reply, Circle Cards restrict replies to followers, and Closed Cards hold replies in a moderation queue until the author approves them.",
-                    },
-                  },
-                  {
-                    "@type": "Question",
-                    name: "How does zoopcard protect Direct Messages from spam?",
-                    acceptedAnswer: {
-                      "@type": "Answer",
-                      text: "zoopcard lets users restrict Direct Messages to Mutuals, People you follow, or Everyone, routing unfamiliar senders into a Message Requests folder with a one-message limit until accepted.",
-                    },
-                  },
-                ],
-              }),
-            }}
-          />
+          <Link
+            href="/faq"
+            className="px-4 py-2 rounded-full bg-accent hover:bg-accent-hover text-white text-sm font-semibold transition-colors"
+          >
+            Read the FAQ
+          </Link>
         </section>
       </main>
 

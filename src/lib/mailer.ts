@@ -403,3 +403,53 @@ export async function sendPasswordResetEmail(params: {
     }),
   });
 }
+
+export async function sendWelcomeEmail(params: {
+  to: string;
+  displayName: string;
+  appUrl: string;
+}) {
+  const transporter = getTransporter();
+  const base = params.appUrl.replace(/\/+$/, "");
+  const composeUrl = `${base}/compose`;
+  const p = "margin:0 0 16px 0;font-size:15px;line-height:1.6;color:#44403C;";
+  const li = "margin:0 0 8px 0;font-size:15px;line-height:1.6;color:#44403C;";
+  const bodyHtml = `
+    <p style="${p}">Hi ${escapeHtml(params.displayName)},</p>
+    <p style="${p}">Thank you for joining zoopcard! &#127881;</p>
+    <p style="${p}">
+      We built this platform because we believe you should be able to share thoughtfully online without worrying that your conversation will spiral out of control.
+    </p>
+    <p style="margin:0 0 10px 0;font-size:15px;line-height:1.6;color:#44403C;">Here&#39;s a quick reminder of how it works:</p>
+    <ul style="margin:0 0 16px 0;padding:0 0 0 20px;">
+      <li style="${li}"><strong style="color:#1C1917;">Open</strong> &mdash; Anyone can publicly join your conversation</li>
+      <li style="${li}"><strong style="color:#1C1917;">Closed</strong> &mdash; Every reply must be approved by you before it appears</li>
+      <li style="${li}"><strong style="color:#1C1917;">Circle</strong> &mdash; Only your followers can respond</li>
+    </ul>
+    <p style="${p}">
+      All replies live in clean card rails instead of messy nested threads. No outrage-driven algorithms. Just calmer, more intentional socialising.
+    </p>
+    <p style="margin:0 0 24px 0;font-size:15px;line-height:1.6;color:#44403C;">
+      Your first zoop is waiting for you. What&#39;s something you&#39;ve been wanting to share?
+    </p>
+    ${renderActionButton(composeUrl, "Make your first zoop", "24px")}
+    <p style="margin:0;font-size:15px;line-height:1.6;color:#44403C;">
+      Happy posting,<br />The zoopcard Team<br />
+      <a href="mailto:support@zoopcard.com" style="color:#E05A3A;">support@zoopcard.com</a>
+    </p>
+  `;
+
+  await transporter.sendMail({
+    from: `"zoopcard" <${getFromAddress()}>`,
+    to: params.to,
+    subject: "Welcome to zoopcard — conversations on your terms",
+    attachments: getLogoAttachment(),
+    text: `Hi ${params.displayName},\n\nThank you for joining zoopcard!\n\nWe built this platform because we believe you should be able to share thoughtfully online without worrying that your conversation will spiral out of control.\n\nHere's a quick reminder of how it works:\n- Open — Anyone can publicly join your conversation\n- Closed — Every reply must be approved by you before it appears\n- Circle — Only your followers can respond\n\nAll replies live in clean card rails instead of messy nested threads. No outrage-driven algorithms. Just calmer, more intentional socialising.\n\nYour first zoop is waiting for you. What's something you've been wanting to share?\n${composeUrl}\n\nHappy posting,\nThe zoopcard Team\nsupport@zoopcard.com\n`,
+    html: renderEmailShell({
+      preheader: "Conversations on your terms. Here's how zoopcard works.",
+      heading: "Welcome to zoopcard",
+      bodyHtml,
+      footerNote: "Free to join. Conversations on your terms. No outrage algorithms.",
+    }),
+  });
+}

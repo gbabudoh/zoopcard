@@ -4,7 +4,7 @@ import InfoPage from "@/components/legal/InfoPage";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "Read the zoopcard Privacy Policy: how we handle account data, direct messages, and GDPR privacy controls.",
+    "zoopcard Privacy Policy: we only collect what you choose to share, never sell your personal data, and don't use outrage algorithms.",
   alternates: { canonical: "/privacy" },
 };
 
