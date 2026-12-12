@@ -26,7 +26,9 @@ async function MainGate({ children }: { children: React.ReactNode }) {
       username: true,
       email: true,
       avatar: true,
-      _count: { select: { followers: true, following: true } },
+      showOnlineStatus: true,
+      onboardingCompletedAt: true,
+      _count: { select: { followers: true, following: true, zoops: true } },
     },
   });
 
@@ -68,7 +70,9 @@ async function MainGate({ children }: { children: React.ReactNode }) {
       {/* Mobile bottom nav */}
       <MobileNav />
       <PresenceHeartbeat />
-      <OnboardingModal userId={user.id} />
+      {dbUser && !dbUser.onboardingCompletedAt && dbUser._count.zoops === 0 && (
+        <OnboardingModal userId={user.id} />
+      )}
     </div>
   );
 }

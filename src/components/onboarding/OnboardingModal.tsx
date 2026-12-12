@@ -50,6 +50,12 @@ export default function OnboardingModal({ userId }: { userId: string }) {
     } catch {
       // Ignore storage errors.
     }
+    fetch("/api/account", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "complete_onboarding" }),
+      keepalive: true,
+    }).catch(() => {});
     setDismissed(true);
   }
 

@@ -12,6 +12,14 @@ export async function PATCH(req: Request) {
     }
 
     const body = await req.json().catch(() => null);
+    if (body?.action === "complete_onboarding") {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { onboardingCompletedAt: new Date() },
+      });
+      return NextResponse.json({ ok: true });
+    }
+
     if (body?.action !== "deactivate") {
       return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
     }
