@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { mediaUrl } from "@/lib/imgproxy";
 import { isUserOnline } from "@/lib/presence";
+import { isBlockedBetween } from "@/lib/safety-relations";
 
 async function resolveAvatar(val: string | null): Promise<string | null> {
   if (!val) return null;
@@ -118,6 +119,13 @@ export async function POST(req: Request) {
     }
     if (targetUserId === followerId) {
       return NextResponse.json({ error: "Cannot follow yourself" }, { status: 400 });
+    }
+
+    if (await isBlockedBetween(followerId, targetUserId)) {
+      return NextResponse.json(
+        { error: "You cannot follow this user." },
+        { status: 403 }
+      );
     }
 
     const existing = await prisma.follow.findUnique({

@@ -10,6 +10,7 @@ async function resolveAvatar(val: string | null | undefined): Promise<string | n
 }
 import { extractMetaFromHeaders } from "@/lib/security";
 import { enforceSecurityRateLimit } from "@/lib/rate-limit";
+import { getHiddenUserRelations } from "@/lib/safety-relations";
 
 export async function GET(req: Request) {
   let release = () => {};
@@ -33,11 +34,14 @@ export async function GET(req: Request) {
       return NextResponse.json({ people: [], zoops: [] });
     }
 
+    const { allHiddenIds } = await getHiddenUserRelations(currentUserId);
+
     const [peopleRows, zoopRows, myFollows] = await Promise.all([
       prisma.user.findMany({
         where: {
           role: "USER",
           status: "ACTIVE",
+          ...(allHiddenIds.length > 0 ? { id: { notIn: allHiddenIds } } : {}),
           OR: [
             { displayName: { contains: q, mode: "insensitive" } },
             { username: { contains: q, mode: "insensitive" } },
@@ -58,6 +62,8 @@ export async function GET(req: Request) {
       prisma.zoop.findMany({
         where: {
           archived: false,
+          author: { status: "ACTIVE" },
+          ...(allHiddenIds.length > 0 ? { authorId: { notIn: allHiddenIds } } : {}),
           OR: [
             { content: { contains: q, mode: "insensitive" } },
             { author: { username: { contains: q, mode: "insensitive" } } },

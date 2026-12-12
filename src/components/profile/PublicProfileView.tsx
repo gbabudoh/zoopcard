@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Calendar, CheckCircle2, Link2, Loader2, Mail, MapPin } from "lucide-react";
+import { ArrowLeft, Ban, Calendar, CheckCircle2, Link2, Loader2, Mail, MapPin, Volume2, VolumeX } from "lucide-react";
 import ZoopCard from "@/components/zoop/ZoopCard";
 import FollowListModal from "@/components/profile/FollowListModal";
 import FollowButton from "@/components/profile/FollowButton";
@@ -28,6 +28,9 @@ interface PublicProfile {
   zoopCount: number;
   isFollowing: boolean;
   followsYou?: boolean;
+  isMuted?: boolean;
+  isBlocked?: boolean;
+  blockedByOther?: boolean;
   isSelf: boolean;
 }
 
@@ -44,6 +47,54 @@ export default function PublicProfileView({ username }: { username: string }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [followModal, setFollowModal] = useState<"following" | "followers" | null>(null);
+  const [safetyBusy, setSafetyBusy] = useState<"mute" | "block" | null>(null);
+
+  async function handleToggleMute() {
+    if (!profile || safetyBusy) return;
+    setSafetyBusy("mute");
+    try {
+      const res = await fetch("/api/mutes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetUserId: profile.id }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setProfile((prev) => (prev ? { ...prev, isMuted: !!data.muted } : prev));
+      }
+    } finally {
+      setSafetyBusy(null);
+    }
+  }
+
+  async function handleToggleBlock() {
+    if (!profile || safetyBusy) return;
+    setSafetyBusy("block");
+    try {
+      const res = await fetch("/api/blocks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetUserId: profile.id }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const blocked = !!data.blocked;
+        setProfile((prev) =>
+          prev
+            ? {
+                ...prev,
+                isBlocked: blocked,
+                isFollowing: blocked ? false : prev.isFollowing,
+                followsYou: blocked ? false : prev.followsYou,
+              }
+            : prev
+        );
+        if (blocked) setZoops([]);
+      }
+    } finally {
+      setSafetyBusy(null);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -173,31 +224,59 @@ export default function PublicProfileView({ username }: { username: string }) {
                 Edit profile
               </Link>
             ) : (
-              <>
-                <Link
-                  href={`/messages?with=${encodeURIComponent(profile.id)}`}
-                  aria-label={`Message ${profile.displayName}`}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-subtle border border-border text-text-primary hover:border-accent hover:text-accent transition-colors"
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {!profile.isBlocked && !profile.blockedByOther && (
+                  <>
+                    <Link
+                      href={`/messages?with=${encodeURIComponent(profile.id)}`}
+                      aria-label={`Message ${profile.displayName}`}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-subtle border border-border text-text-primary hover:border-accent hover:text-accent transition-colors"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      Message
+                    </Link>
+                    <FollowButton
+                      userId={profile.id}
+                      initialFollowing={profile.isFollowing}
+                      onToggle={(next) =>
+                        setProfile((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                isFollowing: next,
+                                followers: Math.max(0, prev.followers + (next ? 1 : -1)),
+                              }
+                            : prev
+                        )
+                      }
+                    />
+                  </>
+                )}
+                <button
+                  type="button"
+                  disabled={safetyBusy !== null}
+                  onClick={() => void handleToggleMute()}
+                  title={profile.isMuted ? "Unmute user" : "Mute user"}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-subtle border border-border text-text-primary hover:border-text-muted/50 transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  <Mail className="w-3.5 h-3.5" />
-                  Message
-                </Link>
-                <FollowButton
-                  userId={profile.id}
-                  initialFollowing={profile.isFollowing}
-                  onToggle={(next) =>
-                    setProfile((prev) =>
-                      prev
-                        ? {
-                            ...prev,
-                            isFollowing: next,
-                            followers: Math.max(0, prev.followers + (next ? 1 : -1)),
-                          }
-                        : prev
-                    )
-                  }
-                />
-              </>
+                  {profile.isMuted ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                  {profile.isMuted ? "Unmute" : "Mute"}
+                </button>
+                <button
+                  type="button"
+                  disabled={safetyBusy !== null}
+                  onClick={() => void handleToggleBlock()}
+                  title={profile.isBlocked ? "Unblock user" : "Block user"}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                    profile.isBlocked
+                      ? "bg-badge-closed-bg text-badge-closed-text"
+                      : "bg-subtle border border-border text-badge-closed-text hover:bg-badge-closed-bg/50"
+                  }`}
+                >
+                  <Ban className="w-3.5 h-3.5" />
+                  {profile.isBlocked ? "Unblock" : "Block"}
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -282,7 +361,22 @@ export default function PublicProfileView({ username }: { username: string }) {
         </div>
       </div>
 
-      {zoops.length > 0 ? (
+      {profile.isBlocked ? (
+        <div className="p-12 text-center space-y-2">
+          <p className="text-sm font-semibold text-text-primary">
+            You blocked @{profile.username}
+          </p>
+          <p className="text-xs text-muted">
+            Their zoops and replies are hidden from you. Unblock to see their posts again.
+          </p>
+        </div>
+      ) : profile.blockedByOther ? (
+        <div className="p-12 text-center space-y-2">
+          <p className="text-sm font-semibold text-text-primary">
+            You cannot view @{profile.username}&apos;s zoops
+          </p>
+        </div>
+      ) : zoops.length > 0 ? (
         <div className="divide-y divide-border">
           {zoops.map((zoop) => (
             <div key={zoop.id} className="p-4">

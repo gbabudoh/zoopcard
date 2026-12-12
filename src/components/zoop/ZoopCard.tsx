@@ -23,6 +23,8 @@ import {
   Archive,
   ArchiveRestore,
   Trash2,
+  VolumeX,
+  Ban,
 } from "lucide-react";
 import { VIOLATION_RULES, type ViolationCategoryKey } from "@/lib/safety";
 import { extractVideoLinksFromText } from "@/lib/video-embed";
@@ -202,6 +204,28 @@ export default function ZoopCard({
   const [reportDetails, setReportDetails] = useState("");
   const [submittingReport, setSubmittingReport] = useState(false);
   const [reportSubmitted, setReportSubmitted] = useState(false);
+  const [hiddenBySafety, setHiddenBySafety] = useState(false);
+
+  async function handleSafetyAction(kind: "mute" | "block") {
+    setMenuOpen(false);
+    try {
+      const endpoint = kind === "mute" ? "/api/mutes" : "/api/blocks";
+      const payload =
+        kind === "mute"
+          ? { targetUserId: zoop.author.id, muted: true }
+          : { targetUserId: zoop.author.id, blocked: true };
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        setHiddenBySafety(true);
+      }
+    } catch {
+      // Ignore transient errors.
+    }
+  }
 
   async function toggleRail() {
     const nextOpen = !railOpen;
@@ -447,7 +471,7 @@ export default function ZoopCard({
     }
   }
 
-  if (removed) return null;
+  if (removed || hiddenBySafety) return null;
 
   const isAuthor = !!currentUserId && currentUserId === zoop.author.id;
 
@@ -539,6 +563,27 @@ export default function ZoopCard({
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         Delete zoop
+                      </button>
+                      <div className="my-1 border-t border-border" />
+                    </>
+                  )}
+                  {!isAuthor && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void handleSafetyAction("mute")}
+                        className="w-full px-3 py-2 text-left text-xs font-medium text-text-primary hover:bg-subtle flex items-center gap-2 cursor-pointer"
+                      >
+                        <VolumeX className="w-3.5 h-3.5 text-muted" />
+                        Mute @{zoop.author.username}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleSafetyAction("block")}
+                        className="w-full px-3 py-2 text-left text-xs font-medium text-badge-closed-text hover:bg-subtle flex items-center gap-2 cursor-pointer"
+                      >
+                        <Ban className="w-3.5 h-3.5" />
+                        Block @{zoop.author.username}
                       </button>
                       <div className="my-1 border-t border-border" />
                     </>

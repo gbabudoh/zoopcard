@@ -8,6 +8,7 @@ import { analyzeTextWithLocalAi } from "@/lib/ai-capture";
 import { extractMetaFromHeaders, isIpBlocked, recordSecurityEvent } from "@/lib/security.server";
 import { enforceSecurityRateLimit } from "@/lib/rate-limit";
 import { extractVideoLinksFromText } from "@/lib/video-embed";
+import { getHiddenUserRelations } from "@/lib/safety-relations";
 
 // GET /api/zoops — fetch live feed
 export async function GET(req: Request) {
@@ -21,27 +22,44 @@ export async function GET(req: Request) {
     const limit = Math.min(Number(searchParams.get("limit")) || 20, 50);
 
     let followedIds: string[] = [];
-    if (currentUserId) {
-      const follows = await prisma.follow.findMany({
-        where: { followerId: currentUserId },
-        select: { followingId: true },
-      });
-      followedIds = follows.map((f) => f.followingId);
-    }
+    const [{ allHiddenIds }, follows] = await Promise.all([
+      getHiddenUserRelations(currentUserId),
+      currentUserId
+        ? prisma.follow.findMany({
+            where: { followerId: currentUserId },
+            select: { followingId: true },
+          })
+        : Promise.resolve([]),
+    ]);
+    followedIds = follows.map((f) => f.followingId);
+    const hiddenSet = new Set(allHiddenIds);
+    const visibleFollowedIds = followedIds.filter((id) => !hiddenSet.has(id));
 
     const circleGate = currentUserId
       ? {
           OR: [
             { cardType: { not: "CIRCLE" as const } },
-            { authorId: { in: [currentUserId, ...followedIds] } },
+            { authorId: { in: [currentUserId, ...visibleFollowedIds] } },
           ],
         }
       : { cardType: { not: "CIRCLE" as const } };
 
+    const hiddenFilter =
+      allHiddenIds.length > 0 ? { authorId: { notIn: allHiddenIds } } : {};
+
     const where =
       tab === "following" && currentUserId
-        ? { archived: false, authorId: { in: [currentUserId, ...followedIds] } }
-        : { archived: false, ...circleGate };
+        ? {
+            archived: false,
+            author: { status: "ACTIVE" as const },
+            authorId: { in: [currentUserId, ...visibleFollowedIds] },
+          }
+        : {
+            archived: false,
+            author: { status: "ACTIVE" as const },
+            ...hiddenFilter,
+            ...circleGate,
+          };
 
     const zoops = await prisma.zoop.findMany({
       take: limit + 1,

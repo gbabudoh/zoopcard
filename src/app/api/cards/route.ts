@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { screenTextForViolations } from "@/lib/safety";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { getHiddenUserRelations, isBlockedBetween } from "@/lib/safety-relations";
 
 // GET /api/cards?zoopId=xxx — fetch card-rail for a zoop
 export async function GET(req: Request) {
@@ -25,6 +26,14 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: "Zoop not found" }, { status: 404 });
     }
 
+    if (currentUserId && (await isBlockedBetween(currentUserId, zoop.authorId))) {
+      return NextResponse.json({ cards: [] });
+    }
+
+    const { allHiddenIds } = await getHiddenUserRelations(currentUserId);
+    const authorHiddenFilter =
+      allHiddenIds.length > 0 ? { authorId: { notIn: allHiddenIds } } : {};
+
     // Server-side gating: never leak CIRCLE replies to non-followers
     if (zoop.cardType === "CIRCLE" && zoop.authorId !== currentUserId) {
       const follows = currentUserId
@@ -44,7 +53,12 @@ export async function GET(req: Request) {
     }
 
     const cards = await prisma.card.findMany({
-      where: { zoopId, parentId: null }, // top-level cards only
+      where: {
+        zoopId,
+        parentId: null,
+        author: { status: "ACTIVE" },
+        ...authorHiddenFilter,
+      }, // top-level cards only
       orderBy: { createdAt: "asc" },
       include: {
         author: {
@@ -58,6 +72,7 @@ export async function GET(req: Request) {
           },
         },
         replies: {
+          where: { author: { status: "ACTIVE" }, ...authorHiddenFilter },
           orderBy: { createdAt: "asc" },
           take: 3,
           include: {
@@ -118,6 +133,13 @@ export async function POST(req: Request) {
 
     if (!zoop) {
       return NextResponse.json({ error: "Zoop not found" }, { status: 404 });
+    }
+
+    if (await isBlockedBetween(session.user.id, zoop.authorId)) {
+      return NextResponse.json(
+        { error: "You cannot reply to this zoop." },
+        { status: 403 }
+      );
     }
 
     // Enforce card type rules

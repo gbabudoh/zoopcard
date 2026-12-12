@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { mediaUrl } from "@/lib/imgproxy";
+import { getHiddenUserRelations } from "@/lib/safety-relations";
 
 async function resolveAvatar(val: string | null): Promise<string | null> {
   if (!val) return null;
@@ -14,12 +15,17 @@ export async function GET() {
     const session = await auth();
     const currentUserId = (session?.user as { id?: string } | undefined)?.id ?? null;
 
+    const { allHiddenIds } = await getHiddenUserRelations(currentUserId);
+    const excludeIds = currentUserId
+      ? Array.from(new Set([currentUserId, ...allHiddenIds]))
+      : [];
+
     const [users, recentZoops, myFollows] = await Promise.all([
       prisma.user.findMany({
         where: {
           role: "USER",
           status: "ACTIVE",
-          ...(currentUserId ? { id: { not: currentUserId } } : {}),
+          ...(excludeIds.length > 0 ? { id: { notIn: excludeIds } } : {}),
         },
         orderBy: { createdAt: "desc" },
         take: 12,

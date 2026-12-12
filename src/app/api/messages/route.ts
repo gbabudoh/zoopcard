@@ -7,6 +7,7 @@ import { extractMetaFromHeaders, isIpBlocked } from "@/lib/security.server";
 import { sendDirectMessageAlertEmail } from "@/lib/mailer";
 import { isUserOnline } from "@/lib/presence";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { isBlockedBetween } from "@/lib/safety-relations";
 
 async function resolveAvatar(val: string | null): Promise<string | null> {
   if (!val) return null;
@@ -79,7 +80,7 @@ export async function GET() {
       participations.map(async (p) => {
         const conv = p.conversation;
         const otherPart = conv.participants.find((part) => part.userId !== currentUserId);
-        if (!otherPart || otherPart.user.status === "SUSPENDED") return null;
+        if (!otherPart || otherPart.user.status !== "ACTIVE") return null;
 
         const lastMsg = conv.messages[0];
         const isUnread =
@@ -189,8 +190,14 @@ export async function POST(req: Request) {
         select: { displayName: true, username: true },
       }),
     ]);
-    if (!targetUser || targetUser.status === "SUSPENDED") {
+    if (!targetUser || targetUser.status !== "ACTIVE") {
       return NextResponse.json({ error: "Recipient not found" }, { status: 404 });
+    }
+    if (await isBlockedBetween(currentUserId, targetUserId)) {
+      return NextResponse.json(
+        { error: "You cannot message this user." },
+        { status: 403 }
+      );
     }
 
     // Check existing 1-on-1 conversation

@@ -76,7 +76,7 @@ const CONTENT: Record<
       },
       {
         heading: "How boundaries work",
-        body: "Every poster chooses Open, Closed, or Circle for their zoop. Even if something is publicly visible, the creator still gets to curate their own space. If a conversation feels unwelcoming, you can always step away, block someone in Messages, or report content that breaks these guidelines.",
+        body: "Every poster chooses Open, Closed, or Circle for their zoop. Even if something is publicly visible, the creator still gets to curate their own space. If a conversation feels unwelcoming, you can always step away, mute, or block — or report content that breaks these guidelines.",
       },
       {
         heading: "Platform moderation",
@@ -116,7 +116,7 @@ const CONTENT: Record<
       },
       {
         heading: "Your controls",
-        body: "You can archive or delete your zoops and edit your profile at any time. You can block people in Messages and report anything that breaks our Community Guidelines.",
+        body: "You can archive or delete your zoops, update your profile, and deactivate or delete your account at any time from Settings. You can also mute or block other users whenever you need to.",
       },
       {
         heading: "Safety",

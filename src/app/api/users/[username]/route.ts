@@ -5,6 +5,7 @@ import { mediaUrl, mediaUrls } from "@/lib/imgproxy";
 import { isUserOnline } from "@/lib/presence";
 import { extractMetaFromHeaders } from "@/lib/security";
 import { countryCodeToName } from "@/lib/country-flag";
+import { getHiddenUserRelations } from "@/lib/safety-relations";
 
 async function resolveImage(val: string | null | undefined): Promise<string | null> {
   if (!val) return null;
@@ -45,7 +46,7 @@ export async function GET(
       },
     });
 
-    if (!user || user.status === "SUSPENDED") {
+    if (!user || user.status !== "ACTIVE") {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
@@ -85,6 +86,13 @@ export async function GET(
       }
     }
 
+    const { mutedIds, blockedByMeIds, blockedMeIds } =
+      await getHiddenUserRelations(currentUserId);
+    const isMuted = mutedIds.includes(user.id);
+    const isBlocked = blockedByMeIds.includes(user.id);
+    const blockedByOther = blockedMeIds.includes(user.id);
+    const anyBlock = isBlocked || blockedByOther;
+
     const [followRecord, followsYouRecord, zoopRows, avatar, coverImage] = await Promise.all([
       currentUserId && currentUserId !== user.id
         ? prisma.follow.findUnique({
@@ -108,7 +116,9 @@ export async function GET(
             select: { id: true },
           })
         : Promise.resolve(null),
-      prisma.zoop.findMany({
+      anyBlock
+        ? Promise.resolve([])
+        : prisma.zoop.findMany({
         where: { authorId: user.id, archived: false },
         orderBy: { createdAt: "desc" },
         take: 30,
@@ -183,6 +193,9 @@ export async function GET(
         zoopCount: user._count.zoops,
         isFollowing: Boolean(followRecord),
         followsYou: Boolean(followsYouRecord),
+        isMuted,
+        isBlocked,
+        blockedByOther,
         isSelf: currentUserId === user.id,
       },
       zoops,

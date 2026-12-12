@@ -113,6 +113,15 @@ export default function SettingsView() {
 
   // Danger zone confirm
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [accountActionBusy, setAccountActionBusy] = useState<"deactivate" | "delete" | null>(null);
+  const [accountActionError, setAccountActionError] = useState<string | null>(null);
+
+  // Muted & blocked lists
+  type SafetyUser = { id: string; username: string; displayName: string; avatar: string | null };
+  const [mutedUsers, setMutedUsers] = useState<SafetyUser[]>([]);
+  const [blockedUsers, setBlockedUsers] = useState<SafetyUser[]>([]);
+  const [safetyLoaded, setSafetyLoaded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -142,6 +151,89 @@ export default function SettingsView() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (activeTab !== "privacy" || safetyLoaded) return;
+    let cancelled = false;
+    Promise.all([
+      fetch("/api/mutes").then((r) => (r.ok ? r.json() : { users: [] })),
+      fetch("/api/blocks").then((r) => (r.ok ? r.json() : { users: [] })),
+    ])
+      .then(([m, b]) => {
+        if (cancelled) return;
+        setMutedUsers(Array.isArray(m?.users) ? m.users : []);
+        setBlockedUsers(Array.isArray(b?.users) ? b.users : []);
+        setSafetyLoaded(true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, safetyLoaded]);
+
+  async function handleDeactivateAccount() {
+    if (accountActionBusy) return;
+    setAccountActionBusy("deactivate");
+    setAccountActionError(null);
+    try {
+      const res = await fetch("/api/account", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "deactivate" }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        setAccountActionError(err?.error ?? "Could not deactivate account.");
+        return;
+      }
+      await signOut({ callbackUrl: "/welcome" });
+    } catch {
+      setAccountActionError("Could not deactivate account right now.");
+    } finally {
+      setAccountActionBusy(null);
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (accountActionBusy) return;
+    setAccountActionBusy("delete");
+    setAccountActionError(null);
+    try {
+      const res = await fetch("/api/account", { method: "DELETE" });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        setAccountActionError(err?.error ?? "Could not delete account.");
+        return;
+      }
+      await signOut({ callbackUrl: "/welcome" });
+    } catch {
+      setAccountActionError("Could not delete account right now.");
+    } finally {
+      setAccountActionBusy(null);
+    }
+  }
+
+  async function handleUnmute(targetUserId: string) {
+    const res = await fetch("/api/mutes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetUserId, muted: false }),
+    });
+    if (res.ok) {
+      setMutedUsers((prev) => prev.filter((u) => u.id !== targetUserId));
+    }
+  }
+
+  async function handleUnblock(targetUserId: string) {
+    const res = await fetch("/api/blocks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetUserId, blocked: false }),
+    });
+    if (res.ok) {
+      setBlockedUsers((prev) => prev.filter((u) => u.id !== targetUserId));
+    }
+  }
 
   async function handleSaveAccount(e: React.FormEvent) {
     e.preventDefault();
@@ -341,22 +433,71 @@ export default function SettingsView() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setConfirmDeactivate(false)}
-                      className="px-3 py-1.5 rounded-full bg-badge-closed-bg text-badge-closed-text text-xs font-semibold cursor-pointer"
+                      disabled={accountActionBusy !== null}
+                      onClick={() => void handleDeactivateAccount()}
+                      className="px-3 py-1.5 rounded-full bg-badge-closed-bg text-badge-closed-text text-xs font-semibold cursor-pointer disabled:opacity-50"
                     >
-                      Confirm
+                      {accountActionBusy === "deactivate" ? "Deactivating..." : "Confirm"}
                     </button>
                   </div>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setConfirmDeactivate(true)}
+                    onClick={() => {
+                      setConfirmDelete(false);
+                      setConfirmDeactivate(true);
+                    }}
                     className="px-3.5 py-1.5 rounded-full bg-badge-closed-bg text-badge-closed-text text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
                   >
                     Deactivate
                   </button>
                 )}
               </div>
+
+              <div className="border-t border-border pt-3 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-badge-closed-text">
+                    Delete account
+                  </p>
+                  <p className="text-xs text-muted">
+                    Permanently delete your account, zoops, and card-rails. This cannot be undone.
+                  </p>
+                </div>
+                {confirmDelete ? (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      className="px-3 py-1.5 rounded-full bg-subtle border border-border text-xs font-medium text-text-primary cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={accountActionBusy !== null}
+                      onClick={() => void handleDeleteAccount()}
+                      className="px-3 py-1.5 rounded-full bg-badge-closed-text text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      {accountActionBusy === "delete" ? "Deleting..." : "Confirm delete"}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmDeactivate(false);
+                      setConfirmDelete(true);
+                    }}
+                    className="px-3.5 py-1.5 rounded-full border border-badge-closed-text/40 text-badge-closed-text text-xs font-semibold hover:bg-badge-closed-bg transition-colors cursor-pointer"
+                  >
+                    Delete
+                  </button>
+                )}
+              </div>
+
+              {accountActionError && (
+                <p className="text-xs text-badge-closed-text">{accountActionError}</p>
+              )}
             </div>
           </>
         )}
@@ -497,6 +638,69 @@ export default function SettingsView() {
                 checked={hideViewCounts}
                 onChange={setHideViewCounts}
               />
+            </div>
+
+            <div className="bg-card border border-border rounded-2xl p-4 space-y-4">
+              <div>
+                <h2 className="text-sm font-bold text-text-primary">Muted &amp; blocked accounts</h2>
+                <p className="text-xs text-muted mt-0.5">
+                  Muted accounts are hidden from your feeds. Blocked accounts cannot follow, message, or reply to you.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+                  Muted ({mutedUsers.length})
+                </p>
+                {mutedUsers.length === 0 ? (
+                  <p className="text-xs text-muted">No muted accounts.</p>
+                ) : (
+                  <div className="divide-y divide-border border border-border rounded-xl">
+                    {mutedUsers.map((u) => (
+                      <div key={u.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-text-primary truncate">{u.displayName}</p>
+                          <p className="text-[11px] text-muted truncate">@{u.username}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleUnmute(u.id)}
+                          className="px-3 py-1 rounded-full bg-subtle border border-border text-xs font-medium text-text-primary hover:border-text-muted/50 cursor-pointer shrink-0"
+                        >
+                          Unmute
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+                  Blocked ({blockedUsers.length})
+                </p>
+                {blockedUsers.length === 0 ? (
+                  <p className="text-xs text-muted">No blocked accounts.</p>
+                ) : (
+                  <div className="divide-y divide-border border border-border rounded-xl">
+                    {blockedUsers.map((u) => (
+                      <div key={u.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-text-primary truncate">{u.displayName}</p>
+                          <p className="text-[11px] text-muted truncate">@{u.username}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleUnblock(u.id)}
+                          className="px-3 py-1 rounded-full bg-subtle border border-border text-xs font-medium text-text-primary hover:border-text-muted/50 cursor-pointer shrink-0"
+                        >
+                          Unblock
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </>
         )}

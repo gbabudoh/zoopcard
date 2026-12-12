@@ -246,6 +246,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           await prisma.loginOtp.deleteMany({ where: { userId: user.id } });
         }
 
+        if (user.status === "DEACTIVATED") {
+          await prisma.user.update({
+            where: { id: user.id },
+            data: { status: "ACTIVE" },
+          });
+        }
+
         await recordSecurityEvent({
           userId: user.id,
           email: user.email,
@@ -259,7 +266,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           name: user.displayName,
           image: user.avatar,
           role: user.role,
-          status: user.status,
+          status: "ACTIVE",
           permissions: user.permissions,
           sessionVersion: user.sessionVersion,
         };
@@ -281,10 +288,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return false;
         }
         if (existing) {
-          if (!existing.emailVerified) {
+          if (!existing.emailVerified || existing.status === "DEACTIVATED") {
             await prisma.user.update({
               where: { id: existing.id },
-              data: { emailVerified: new Date() },
+              data: {
+                ...(existing.emailVerified ? {} : { emailVerified: new Date() }),
+                ...(existing.status === "DEACTIVATED" ? { status: "ACTIVE" } : {}),
+              },
             });
           }
           await recordSecurityEvent({
@@ -334,7 +344,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
         if (
           !dbCheck ||
-          dbCheck.status === "SUSPENDED" ||
+          dbCheck.status !== "ACTIVE" ||
           (typeof token.sessionVersion === "number" &&
             dbCheck.sessionVersion !== token.sessionVersion)
         ) {
