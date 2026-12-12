@@ -406,10 +406,10 @@ export default function ProfileView() {
 
       {/* Profile Info */}
       <div className="px-4 pb-4 border-b border-border">
-        <div className="flex items-end justify-between -mt-10 sm:-mt-12 mb-3 relative z-10">
+        <div className="flex items-end justify-between gap-3 -mt-12 mb-3 relative z-10">
           {/* Avatar with Camera Overlay */}
-          <div className="relative">
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 bg-card ring-1 ring-border shadow-sm">
+          <div className="relative shrink-0">
+            <div className="w-24 h-24 shrink-0 aspect-square rounded-full p-1 bg-card ring-1 ring-border shadow-sm">
               <div className="w-full h-full rounded-full bg-cta-dark text-cta-dark-text overflow-hidden ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-2xl font-bold">
                 {profile.avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
