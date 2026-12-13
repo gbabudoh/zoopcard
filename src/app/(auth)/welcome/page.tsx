@@ -294,7 +294,7 @@ export default function WelcomePage() {
               </p>
               <div className="pt-2 border-t border-border space-y-2">
                 <div className="p-2.5 rounded-xl bg-subtle border border-border text-xs space-y-0.5">
-                  <p className="font-semibold text-text-primary">@tolu_pm</p>
+                  <p className="font-semibold text-text-primary">@joe_riz</p>
                   <p className="text-muted">Lead with the annual plan anchor — much clearer value.</p>
                 </div>
                 <div className="p-2.5 rounded-xl bg-badge-closed-bg/40 border border-badge-closed-text/25 text-xs space-y-1">
