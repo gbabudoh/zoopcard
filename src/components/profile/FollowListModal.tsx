@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { X, CheckCircle2, Loader2, Search, Users } from "lucide-react";
 import FollowButton from "@/components/profile/FollowButton";
+import Avatar from "@/components/ui/Avatar";
 
 interface FollowUserRow {
   id: string;
@@ -172,12 +173,7 @@ export default function FollowListModal({
                       className="flex items-start gap-3 flex-1 min-w-0"
                     >
                       <div className="w-10 h-10 rounded-full bg-cta-dark text-cta-dark-text overflow-hidden flex items-center justify-center font-bold text-sm shrink-0">
-                        {u.avatar ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={u.avatar} alt={u.displayName} className="w-full h-full object-cover" />
-                        ) : (
-                          u.displayName.charAt(0).toUpperCase()
-                        )}
+                        <Avatar src={u.avatar} name={u.displayName} />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1 flex-wrap">

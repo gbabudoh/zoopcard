@@ -26,6 +26,7 @@ import { ACCEPT_ATTRIBUTE, MAX_ATTACHMENTS, VIDEO_TYPES } from "@/lib/media-cons
 import { useMediaUploads } from "@/lib/useMediaUploads";
 import EmojiPicker from "@/components/zoop/EmojiPicker";
 import VideoEmbedCard from "@/components/zoop/VideoEmbedCard";
+import Avatar from "@/components/ui/Avatar";
 import { extractVideoLinksFromText, parseVideoLink, stripVideoLinksFromText } from "@/lib/video-embed";
 import {
   analyzeToneWithTFJS,
@@ -124,7 +125,6 @@ export default function ComposeZoop({
     };
   }, [userInitial, userAvatar, userName, userHandle]);
 
-  const avatarInitial = userInitial || resolvedInitial || "U";
   const avatarUrl = userAvatar ?? resolvedAvatar;
   const displayName = userName || resolvedName || "You";
   const handle = userHandle || resolvedHandle || "zooper";
@@ -348,12 +348,7 @@ export default function ComposeZoop({
         <div className="rounded-xl border border-border bg-subtle/40 p-3.5 mb-2">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-full bg-cta-dark text-cta-dark-text shrink-0 overflow-hidden flex items-center justify-center font-bold text-sm">
-              {avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
-              ) : (
-                avatarInitial
-              )}
+              <Avatar src={avatarUrl} name={displayName} />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
@@ -414,12 +409,7 @@ export default function ComposeZoop({
       ) : (
         <div className="flex gap-2.5 sm:gap-3">
           <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-cta-dark text-cta-dark-text flex-shrink-0 overflow-hidden flex items-center justify-center font-bold text-sm">
-            {avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
-            ) : (
-              avatarInitial
-            )}
+            <Avatar src={avatarUrl} name={displayName} alt="" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="relative">

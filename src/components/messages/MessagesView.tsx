@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import Avatar from "@/components/ui/Avatar";
 
 interface ChatUser {
   id: string;
@@ -434,16 +435,7 @@ export default function MessagesView() {
                 >
                   <div className="relative w-10 h-10 shrink-0">
                     <div className="w-10 h-10 rounded-full bg-cta-dark text-cta-dark-text overflow-hidden flex items-center justify-center font-bold text-sm">
-                      {conv.otherUser.avatar ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={conv.otherUser.avatar}
-                          alt={conv.otherUser.displayName}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        conv.otherUser.displayName.charAt(0).toUpperCase()
-                      )}
+                      <Avatar src={conv.otherUser.avatar} name={conv.otherUser.displayName} />
                     </div>
                     {conv.otherUser.isOnline && (
                       <span
@@ -531,16 +523,7 @@ export default function MessagesView() {
                 >
                   <div className="relative w-9 h-9 shrink-0">
                     <div className="w-9 h-9 rounded-full bg-cta-dark text-cta-dark-text overflow-hidden flex items-center justify-center font-bold text-xs">
-                      {activeConv.otherUser.avatar ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={activeConv.otherUser.avatar}
-                          alt={activeConv.otherUser.displayName}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        activeConv.otherUser.displayName.charAt(0).toUpperCase()
-                      )}
+                      <Avatar src={activeConv.otherUser.avatar} name={activeConv.otherUser.displayName} />
                     </div>
                     {activeConv.otherUser.isOnline && (
                       <span

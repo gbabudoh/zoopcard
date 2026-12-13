@@ -30,6 +30,7 @@ import { VIOLATION_RULES, type ViolationCategoryKey } from "@/lib/safety";
 import { extractVideoLinksFromText, stripVideoLinksFromText } from "@/lib/video-embed";
 import VideoEmbedCard from "@/components/zoop/VideoEmbedCard";
 import EmojiPicker from "@/components/zoop/EmojiPicker";
+import Avatar from "@/components/ui/Avatar";
 import type { CardData, ZoopData } from "@/types";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -489,12 +490,7 @@ export default function ZoopCard({
         {/* Avatar */}
         <Link href={`/u/${zoop.author.username}`} className="flex-shrink-0">
           <div className="w-11 h-11 rounded-full bg-subtle border border-border overflow-hidden flex items-center justify-center text-text-primary font-bold text-sm cursor-pointer hover:opacity-90 transition-opacity">
-            {zoop.author.avatar ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={zoop.author.avatar} alt="" className="w-full h-full rounded-full object-cover" />
-            ) : (
-              zoop.author.displayName.charAt(0).toUpperCase()
-            )}
+            <Avatar src={zoop.author.avatar} name={zoop.author.displayName} alt="" className="rounded-full" />
           </div>
         </Link>
 

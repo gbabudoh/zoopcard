@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Search, TrendingUp, CheckCircle2 } from "lucide-react";
 import { CookieSettingsTrigger } from "@/components/legal/CookieConsentBanner";
 import FollowButton from "@/components/profile/FollowButton";
+import Avatar from "@/components/ui/Avatar";
 
 interface LiveTrend {
   tag: string;
@@ -135,12 +136,7 @@ export default function RightPanel() {
                   className="flex items-center gap-3 flex-1 min-w-0"
                 >
                   <div className="w-9 h-9 rounded-full bg-subtle border border-border overflow-hidden flex items-center justify-center text-text-primary font-bold text-xs shrink-0">
-                    {user.avatar ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={user.avatar} alt={user.displayName} className="w-full h-full object-cover" />
-                    ) : (
-                      user.displayName.charAt(0).toUpperCase()
-                    )}
+                    <Avatar src={user.avatar} name={user.displayName} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1">

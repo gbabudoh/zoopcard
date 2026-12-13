@@ -23,6 +23,7 @@ import {
 import ZoopCard from "@/components/zoop/ZoopCard";
 import FollowListModal from "@/components/profile/FollowListModal";
 import FollowButton from "@/components/profile/FollowButton";
+import Avatar from "@/components/ui/Avatar";
 import { uploadProfileImage } from "@/lib/profile-image-upload";
 import { countryCodeToFlag, countryCodeToName, getCountryOptions } from "@/lib/country-flag";
 import type { ZoopData } from "@/types";
@@ -443,16 +444,7 @@ export default function ProfileView() {
           <div className="relative shrink-0">
             <div className="w-24 h-24 shrink-0 aspect-square rounded-full p-1 bg-card ring-1 ring-border shadow-sm">
               <div className="w-full h-full rounded-full bg-cta-dark text-cta-dark-text overflow-hidden ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-2xl font-bold">
-                {profile.avatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={profile.avatar}
-                    alt={profile.displayName}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  profile.displayName.charAt(0).toUpperCase()
-                )}
+                <Avatar src={profile.avatar} name={profile.displayName} />
               </div>
             </div>
 

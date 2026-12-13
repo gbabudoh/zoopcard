@@ -25,6 +25,7 @@ import {
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import ComposeZoop from "@/components/zoop/ComposeZoop";
 import FollowListModal from "@/components/profile/FollowListModal";
+import Avatar from "@/components/ui/Avatar";
 
 const navItems = [
   { href: "/", label: "Home", icon: Home },
@@ -203,12 +204,7 @@ export default function Sidebar({
           <div className="flex items-center gap-3">
             <Link href="/profile" className="flex items-center gap-3 flex-1 min-w-0">
               <div className="w-10 h-10 rounded-full bg-cta-dark text-cta-dark-text overflow-hidden flex items-center justify-center font-bold text-sm flex-shrink-0">
-                {user?.avatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={user.avatar} alt={displayName} className="w-full h-full object-cover" />
-                ) : (
-                  initial
-                )}
+                <Avatar src={user?.avatar} name={displayName} />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold truncate">{displayName}</p>
