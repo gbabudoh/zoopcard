@@ -84,7 +84,7 @@ export default function RightPanel() {
               >
                 <p className="font-semibold text-sm text-accent-hover">#{trend.tag}</p>
                 <p className="text-xs text-muted">
-                  {trend.count} zoop
+                  {trend.count} {trend.count === 1 ? "zoop" : "zoops"}
                 </p>
               </Link>
             ))}

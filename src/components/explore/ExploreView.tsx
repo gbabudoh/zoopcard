@@ -204,7 +204,7 @@ export default function ExploreView() {
                     </div>
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       <span className="text-xs font-medium text-muted">
-                        {topic.count} zoop
+                        {topic.count} {topic.count === 1 ? "zoop" : "zoops"}
                       </span>
                       <ArrowUpRight className="w-3.5 h-3.5 text-text-muted" />
                     </div>

@@ -355,7 +355,7 @@ export default function ProfileView() {
             {profile.verified && <CheckCircle2 className="w-4 h-4 text-accent flex-shrink-0" />}
           </div>
           <p className="text-xs text-muted">
-            {profile.zoopCount} Zoop
+            {profile.zoopCount} {profile.zoopCount === 1 ? "Zoop" : "Zoops"}
           </p>
         </div>
       </header>

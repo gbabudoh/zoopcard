@@ -294,7 +294,7 @@ export default function LivePresenceConsole() {
                       )}
                     </div>
                     <p className="text-xs text-muted truncate mt-0.5">
-                      @{u.username} · {u.zoopsCount} zoop · {u.followersCount} followers
+                      @{u.username} · {u.zoopsCount} {u.zoopsCount === 1 ? "zoop" : "zoops"} · {u.followersCount} {u.followersCount === 1 ? "follower" : "followers"}
                     </p>
                   </div>
                   <div className="text-right shrink-0">

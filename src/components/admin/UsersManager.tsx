@@ -319,7 +319,7 @@ export default function UsersManager() {
                     </span>
                   </div>
                   <p className="text-xs text-muted mt-0.5">
-                    @{u.username} · {u.email} · {u._count.zoops} zoop · {u._count.followers}{" "}
+                    @{u.username} · {u.email} · {u._count.zoops} {u._count.zoops === 1 ? "zoop" : "zoops"} · {u._count.followers}{" "}
                     followers
                     {u.lastLoginLocation ? ` · ${u.lastLoginLocation}` : ""}
                   </p>
