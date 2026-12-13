@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 import {
   ArrowLeft,
   Calendar,
@@ -16,6 +17,8 @@ import {
   Trash2,
   Link2,
   MapPin,
+  Settings,
+  LogOut,
 } from "lucide-react";
 import ZoopCard from "@/components/zoop/ZoopCard";
 import FollowListModal from "@/components/profile/FollowListModal";
@@ -357,6 +360,27 @@ export default function ProfileView() {
           <p className="text-xs text-muted">
             {profile.zoopCount} {profile.zoopCount === 1 ? "Zoop" : "Zoops"}
           </p>
+        </div>
+
+        <div className="ml-auto flex items-center gap-1.5 lg:hidden">
+          <Link
+            href="/settings"
+            aria-label="Settings"
+            title="Settings"
+            className="p-2 rounded-full text-text-primary hover:bg-subtle transition-colors"
+          >
+            <Settings className="w-4 h-4" />
+          </Link>
+          <button
+            type="button"
+            onClick={() => signOut({ callbackUrl: "/welcome" })}
+            aria-label="Sign out"
+            title="Sign out"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-subtle border border-border text-xs font-semibold text-badge-closed-text hover:bg-badge-closed-bg transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign out</span>
+          </button>
         </div>
       </header>
 
