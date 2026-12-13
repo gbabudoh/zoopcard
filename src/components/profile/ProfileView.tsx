@@ -374,32 +374,40 @@ export default function ProfileView() {
         )}
 
         {/* Cover Upload / Remove Controls */}
-        <div className="absolute top-3 right-3 flex items-center gap-2 z-10">
-          <button
-            type="button"
-            onClick={() => coverInputRef.current?.click()}
-            disabled={uploadingKind === "cover"}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/55 hover:bg-black/75 text-white text-xs font-medium backdrop-blur-sm transition-colors cursor-pointer disabled:opacity-60"
-          >
-            {uploadingKind === "cover" ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Camera className="w-3.5 h-3.5" />
-            )}
-            <span>{profile.coverImage ? "Change cover" : "Add cover"}</span>
-          </button>
-
-          {profile.coverImage && (
+        <div className="absolute top-3 right-3 flex flex-col items-end gap-1 z-10">
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => handleRemoveImage("cover")}
+              onClick={() => coverInputRef.current?.click()}
               disabled={uploadingKind === "cover"}
-              aria-label="Remove cover image"
-              title="Remove cover image"
-              className="p-1.5 rounded-full bg-black/55 hover:bg-black/75 text-white backdrop-blur-sm transition-colors cursor-pointer"
+              title="Recommended: 1500 × 500 px (3:1) · JPG, PNG, WebP or GIF · Max 10 MB"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/55 hover:bg-black/75 text-white text-xs font-medium backdrop-blur-sm transition-colors cursor-pointer disabled:opacity-60"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              {uploadingKind === "cover" ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Camera className="w-3.5 h-3.5" />
+              )}
+              <span>{profile.coverImage ? "Change cover" : "Add cover"}</span>
             </button>
+
+            {profile.coverImage && (
+              <button
+                type="button"
+                onClick={() => handleRemoveImage("cover")}
+                disabled={uploadingKind === "cover"}
+                aria-label="Remove cover image"
+                title="Remove cover image"
+                className="p-1.5 rounded-full bg-black/55 hover:bg-black/75 text-white backdrop-blur-sm transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          {!profile.coverImage && (
+            <span className="px-2 py-0.5 rounded-full bg-black/35 text-white/90 text-[10px] font-medium backdrop-blur-sm">
+              1500 × 500 px · Max 10 MB
+            </span>
           )}
         </div>
       </div>
@@ -742,6 +750,10 @@ export default function ProfileView() {
                     Change Cover
                   </button>
                 </div>
+
+                <p className="text-[11px] text-muted">
+                  Cover: 1500 × 500 px (3:1) · Avatar: 400 × 400 px (1:1) · JPG, PNG, WebP or GIF up to 10 MB
+                </p>
 
                 {saveError && (
                   <p className="text-xs font-medium text-badge-closed-text">{saveError}</p>
