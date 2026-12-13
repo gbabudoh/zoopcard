@@ -324,7 +324,7 @@ export default function WelcomePage() {
                     A
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-text-primary truncate">Ada Olfman</p>
+                    <p className="text-xs font-bold text-text-primary truncate">Ada Reads</p>
                     <p className="text-[11px] text-muted truncate">@ada_reads</p>
                   </div>
                 </div>
