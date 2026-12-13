@@ -37,9 +37,12 @@ export default function RightPanel() {
         .then((data) => {
           if (!cancelled && data) {
             const allCreators: LiveCreator[] = Array.isArray(data.creators) ? data.creators : [];
+            const rawSuggestions: LiveCreator[] = Array.isArray(data.suggestions)
+              ? data.suggestions
+              : allCreators.filter((c) => !c.following);
             setHasAnyCreators(allCreators.length > 0);
             setTrends(Array.isArray(data.trends) ? data.trends.slice(0, 5) : []);
-            setCreators(allCreators.filter((c) => !c.following).slice(0, 4));
+            setCreators(rawSuggestions.slice(0, 4));
           }
         })
         .finally(() => {

@@ -15,12 +15,33 @@ export async function GET() {
     const session = await auth();
     const currentUserId = (session?.user as { id?: string } | undefined)?.id ?? null;
 
-    const { allHiddenIds } = await getHiddenUserRelations(currentUserId);
+    const [{ allHiddenIds }, myFollows] = await Promise.all([
+      getHiddenUserRelations(currentUserId),
+      currentUserId
+        ? prisma.follow.findMany({
+            where: { followerId: currentUserId },
+            select: { followingId: true },
+          })
+        : Promise.resolve([]),
+    ]);
+    const followingIds = myFollows.map((f) => f.followingId);
+    const followingSet = new Set(followingIds);
     const excludeIds = currentUserId
       ? Array.from(new Set([currentUserId, ...allHiddenIds]))
       : [];
+    const suggestionExcludeIds = Array.from(new Set([...excludeIds, ...followingIds]));
 
-    const [users, recentZoops, myFollows] = await Promise.all([
+    const userSelect = {
+      id: true,
+      username: true,
+      displayName: true,
+      avatar: true,
+      bio: true,
+      verified: true,
+      _count: { select: { followers: true, zoops: true } },
+    } as const;
+
+    const [users, suggestionRows, recentZoops] = await Promise.all([
       prisma.user.findMany({
         where: {
           role: "USER",
@@ -29,31 +50,33 @@ export async function GET() {
         },
         orderBy: { createdAt: "desc" },
         take: 12,
-        select: {
-          id: true,
-          username: true,
-          displayName: true,
-          avatar: true,
-          bio: true,
-          verified: true,
-          _count: { select: { followers: true, zoops: true } },
+        select: userSelect,
+      }),
+      prisma.user.findMany({
+        where: {
+          role: "USER",
+          status: "ACTIVE",
+          ...(suggestionExcludeIds.length > 0 ? { id: { notIn: suggestionExcludeIds } } : {}),
         },
+        orderBy: [
+          { zoops: { _count: "desc" } },
+          { followers: { _count: "desc" } },
+          { createdAt: "desc" },
+        ],
+        take: 6,
+        select: userSelect,
       }),
       prisma.zoop.findMany({
-        where: { archived: false },
+        where: {
+          archived: false,
+          author: { status: "ACTIVE" },
+          ...(allHiddenIds.length > 0 ? { authorId: { notIn: allHiddenIds } } : {}),
+        },
         orderBy: { createdAt: "desc" },
         take: 100,
         select: { content: true },
       }),
-      currentUserId
-        ? prisma.follow.findMany({
-            where: { followerId: currentUserId },
-            select: { followingId: true },
-          })
-        : Promise.resolve([]),
     ]);
-
-    const followingSet = new Set(myFollows.map((f) => f.followingId));
 
     // Extract real hashtags from live zoops
     const tagCounts = new Map<string, number>();
@@ -74,21 +97,24 @@ export async function GET() {
         count,
       }));
 
-    const creators = await Promise.all(
-      users.map(async (u) => ({
-        id: u.id,
-        username: u.username,
-        displayName: u.displayName,
-        avatar: await resolveAvatar(u.avatar),
-        bio: u.bio,
-        verified: u.verified,
-        followersCount: u._count.followers,
-        zoopsCount: u._count.zoops,
-        following: followingSet.has(u.id),
-      }))
-    );
+    const formatUser = async (u: (typeof users)[number]) => ({
+      id: u.id,
+      username: u.username,
+      displayName: u.displayName,
+      avatar: await resolveAvatar(u.avatar),
+      bio: u.bio,
+      verified: u.verified,
+      followersCount: u._count.followers,
+      zoopsCount: u._count.zoops,
+      following: followingSet.has(u.id),
+    });
 
-    return NextResponse.json({ trends, creators });
+    const [creators, suggestions] = await Promise.all([
+      Promise.all(users.map(formatUser)),
+      Promise.all(suggestionRows.map(formatUser)),
+    ]);
+
+    return NextResponse.json({ trends, creators, suggestions });
   } catch (error) {
     console.error("Explore error:", error);
     return NextResponse.json({ error: "Failed to load explore data" }, { status: 500 });
