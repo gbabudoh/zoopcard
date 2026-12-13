@@ -253,7 +253,7 @@ export default function WelcomePage() {
               </p>
               <div className="pt-2 border-t border-border space-y-2">
                 <div className="p-2.5 rounded-xl bg-subtle border border-border text-xs space-y-0.5">
-                  <p className="font-semibold text-text-primary">@dev_kofi</p>
+                  <p className="font-semibold text-text-primary">@dev_Jen</p>
                   <p className="text-muted">Deep Work — helped me block uninterrupted morning hours.</p>
                 </div>
                 <div className="p-2.5 rounded-xl bg-subtle border border-border text-xs space-y-0.5">
