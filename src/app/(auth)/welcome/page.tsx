@@ -16,19 +16,19 @@ const pillars = [
   {
     icon: Globe,
     badgeClass: "bg-badge-open-bg text-badge-open-text",
-    title: "Open Cards",
+    title: "Open",
     desc: "Public conversations where anyone can thoughtfully add a card to your rail. Great for asking questions, brainstorming, and open discussion.",
   },
   {
     icon: Lock,
     badgeClass: "bg-badge-closed-bg text-badge-closed-text",
-    title: "Closed Cards",
+    title: "Closed",
     desc: "Curated threads where you approve every reply before it appears. Perfect for sharing drafts, sensitive updates, or careful feedback only.",
   },
   {
     icon: Users,
     badgeClass: "bg-badge-circle-bg text-badge-circle-text",
-    title: "Circles",
+    title: "Circle",
     desc: "Intimate spaces for your followers only. No random drive-by noise, no quote dunks. Just quieter, calmer conversation with the people you choose.",
   },
 ];
@@ -116,7 +116,8 @@ export default function WelcomePage() {
                 Enter zoopcard
               </h2>
               <p className="text-sm text-muted">
-                Join conversations on your own terms.
+                Join conversations on your own terms — share your first zoop, explore the feed, and
+                build your circles.
               </p>
             </div>
 
