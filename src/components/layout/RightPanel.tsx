@@ -16,6 +16,7 @@ interface LiveCreator {
   id: string;
   username: string;
   displayName: string;
+  avatar?: string | null;
   verified: boolean;
   following: boolean;
 }
@@ -25,23 +26,32 @@ export default function RightPanel() {
   const [searchQuery, setSearchQuery] = useState("");
   const [trends, setTrends] = useState<LiveTrend[]>([]);
   const [creators, setCreators] = useState<LiveCreator[]>([]);
+  const [hasAnyCreators, setHasAnyCreators] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/explore")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && data) {
-          setTrends(Array.isArray(data.trends) ? data.trends.slice(0, 5) : []);
-          setCreators(Array.isArray(data.creators) ? data.creators.slice(0, 4) : []);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoaded(true);
-      });
+    function loadExplore() {
+      fetch("/api/explore")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!cancelled && data) {
+            const allCreators: LiveCreator[] = Array.isArray(data.creators) ? data.creators : [];
+            setHasAnyCreators(allCreators.length > 0);
+            setTrends(Array.isArray(data.trends) ? data.trends.slice(0, 5) : []);
+            setCreators(allCreators.filter((c) => !c.following).slice(0, 4));
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setLoaded(true);
+        });
+    }
+
+    loadExplore();
+    window.addEventListener("zoopcard-follow-change", loadExplore);
     return () => {
       cancelled = true;
+      window.removeEventListener("zoopcard-follow-change", loadExplore);
     };
   }, []);
 
@@ -68,10 +78,17 @@ export default function RightPanel() {
 
       {/* Trending */}
       <div className="bg-card rounded-2xl border border-border p-4 mb-4">
-        <h3 className="font-bold text-base flex items-center gap-2 mb-3">
-          <TrendingUp className="w-4 h-4 text-accent" />
-          Trending Zoop
-        </h3>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <h3 className="font-bold text-base flex items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-accent" />
+            Trending Zoops
+          </h3>
+          {trends.length > 0 && (
+            <Link href="/explore" className="text-xs font-medium text-accent hover:underline">
+              See all
+            </Link>
+          )}
+        </div>
         {!loaded ? (
           <p className="text-xs text-muted">Loading...</p>
         ) : trends.length > 0 ? (
@@ -91,14 +108,19 @@ export default function RightPanel() {
           </div>
         ) : (
           <p className="text-xs text-muted leading-relaxed">
-            No trending hashtags yet. Use #hashtags in your zoop to surface topics here.
+            No trending hashtags yet. Use #hashtags in your zoops to surface topics here.
           </p>
         )}
       </div>
 
       {/* Who to follow */}
       <div className="bg-card rounded-2xl border border-border p-4">
-        <h3 className="font-bold text-base mb-3">Who to follow</h3>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <h3 className="font-bold text-base">Who to follow</h3>
+          <Link href="/explore" className="text-xs font-medium text-accent hover:underline">
+            See all
+          </Link>
+        </div>
         {!loaded ? (
           <p className="text-xs text-muted">Loading...</p>
         ) : creators.length > 0 ? (
@@ -109,8 +131,13 @@ export default function RightPanel() {
                   href={`/u/${user.username}`}
                   className="flex items-center gap-3 flex-1 min-w-0"
                 >
-                  <div className="w-9 h-9 rounded-full bg-subtle border border-border flex items-center justify-center text-text-primary font-bold text-xs shrink-0">
-                    {user.displayName.charAt(0).toUpperCase()}
+                  <div className="w-9 h-9 rounded-full bg-subtle border border-border overflow-hidden flex items-center justify-center text-text-primary font-bold text-xs shrink-0">
+                    {user.avatar ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={user.avatar} alt={user.displayName} className="w-full h-full object-cover" />
+                    ) : (
+                      user.displayName.charAt(0).toUpperCase()
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1">
@@ -134,6 +161,14 @@ export default function RightPanel() {
               </div>
             ))}
           </div>
+        ) : hasAnyCreators ? (
+          <p className="text-xs text-muted leading-relaxed">
+            You&apos;re caught up!{" "}
+            <Link href="/explore" className="text-accent font-medium hover:underline">
+              Browse Explore
+            </Link>{" "}
+            to discover more people.
+          </p>
         ) : (
           <p className="text-xs text-muted leading-relaxed">
             You&apos;re the first member here! More people will appear as they join zoopcard.
