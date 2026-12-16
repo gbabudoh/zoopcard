@@ -51,7 +51,7 @@ export default function AdminSidebar({ admin }: { admin: AdminUserSession }) {
   });
 
   return (
-    <aside className="w-full lg:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-border bg-card lg:min-h-screen flex flex-col justify-between p-4">
+    <aside className="sticky top-0 z-30 w-full lg:w-64 lg:h-screen lg:overflow-y-auto shrink-0 border-b lg:border-b-0 lg:border-r border-border bg-card/95 backdrop-blur-md lg:bg-card flex flex-col justify-between p-4">
       <div className="space-y-4 lg:space-y-6">
         {/* Brand */}
         <div className="flex items-center justify-between px-2">
