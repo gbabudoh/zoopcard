@@ -9,7 +9,7 @@ import {
   Globe,
   Lock,
   Users,
-  Sparkles,
+  Compass,
   CheckCircle2,
   ArrowUpRight,
   Loader2,
@@ -283,7 +283,7 @@ export default function ExploreView() {
                 ) : activeTab === "circle" ? (
                   <Users className="w-4 h-4 text-badge-circle-text" />
                 ) : (
-                  <Sparkles className="w-4 h-4 text-accent" />
+                  <Compass className="w-4 h-4 text-accent" />
                 )}
                 <h2 className="text-sm font-bold text-text-primary">
                   {activeTab === "open"
