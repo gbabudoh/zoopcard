@@ -222,8 +222,8 @@ export default function AdRailDashboard() {
   const creatorPreview = grossPreview - platformPreview;
 
   return (
-    <div className="min-h-screen bg-canvas p-6 lg:p-10">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <div className="min-h-screen bg-canvas p-4 sm:p-6 lg:p-10 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+      <div className="max-w-5xl mx-auto space-y-5 sm:space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <Link
@@ -243,7 +243,7 @@ export default function AdRailDashboard() {
 
           <button
             onClick={() => setShowForm((v) => !v)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-white text-sm font-semibold"
+            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-white text-sm font-semibold"
           >
             <Plus className="w-4 h-4" />
             {showForm ? "Close Form" : "New AdRAIL Booking"}

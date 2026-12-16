@@ -19,6 +19,7 @@ import {
   MapPin,
   Settings,
   LogOut,
+  Megaphone,
 } from "lucide-react";
 import ZoopCard from "@/components/zoop/ZoopCard";
 import SponsoredAdCard from "@/components/ads/SponsoredAdCard";
@@ -365,6 +366,15 @@ export default function ProfileView() {
         </div>
 
         <div className="ml-auto flex items-center gap-1.5 lg:hidden">
+          <Link
+            href="/adrail"
+            aria-label="AdRAIL Monetization"
+            title="AdRAIL"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-accent-tint text-accent text-xs font-semibold hover:opacity-90 transition-opacity"
+          >
+            <Megaphone className="w-3.5 h-3.5" />
+            <span>AdRAIL</span>
+          </Link>
           <Link
             href="/settings"
             aria-label="Settings"

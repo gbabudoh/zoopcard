@@ -77,10 +77,10 @@ export default function AdSlotClientReport({ token }: { token: string }) {
 
   if (!unlocked || !report) {
     return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center p-6">
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-4 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         <form
           onSubmit={handleVerify}
-          className="w-full max-w-sm bg-card border border-border rounded-2xl p-6 space-y-4"
+          className="w-full max-w-sm bg-card border border-border rounded-2xl p-5 sm:p-6 space-y-4"
         >
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-xl bg-accent-tint text-accent flex items-center justify-center">
@@ -106,12 +106,12 @@ export default function AdSlotClientReport({ token }: { token: string }) {
             placeholder="Enter PIN"
             value={pin}
             onChange={(e) => setPin(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-subtle border border-border text-sm text-text-primary tracking-widest text-center"
+            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-subtle border border-border text-sm text-text-primary tracking-widest text-center"
           />
 
           <button
             type="submit"
-            className="w-full py-2.5 rounded-xl bg-accent text-white text-sm font-semibold"
+            className="w-full min-h-[44px] py-2.5 rounded-xl bg-accent text-white text-sm font-semibold"
           >
             Unlock Campaign Metrics
           </button>
@@ -123,8 +123,8 @@ export default function AdSlotClientReport({ token }: { token: string }) {
   const { campaign, byCountry, byDay } = report;
 
   return (
-    <div className="min-h-screen bg-canvas p-6 lg:p-10">
-      <div className="max-w-4xl mx-auto space-y-6">
+    <div className="min-h-screen bg-canvas p-4 sm:p-6 lg:p-10 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+      <div className="max-w-4xl mx-auto space-y-5 sm:space-y-6">
         <div className="bg-card border border-border rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-semibold text-accent uppercase tracking-wider">

@@ -51,8 +51,8 @@ export default function AdminSidebar({ admin }: { admin: AdminUserSession }) {
   });
 
   return (
-    <aside className="w-64 shrink-0 border-r border-border bg-card min-h-screen flex flex-col justify-between p-4">
-      <div className="space-y-6">
+    <aside className="w-full lg:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-border bg-card lg:min-h-screen flex flex-col justify-between p-4">
+      <div className="space-y-4 lg:space-y-6">
         {/* Brand */}
         <div className="flex items-center justify-between px-2">
           <Link href="/admin" className="flex items-center gap-2.5">
@@ -78,14 +78,17 @@ export default function AdminSidebar({ admin }: { admin: AdminUserSession }) {
         </div>
 
         {/* Navigation */}
-        <nav aria-label="Admin navigation" className="space-y-1">
+        <nav
+          aria-label="Admin navigation"
+          className="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar pb-1 lg:pb-0"
+        >
           {visibleItems.map((item) => {
             const active = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
                   active
                     ? "bg-accent-tint text-accent font-semibold"
                     : "text-muted hover:bg-subtle hover:text-text-primary"
@@ -100,7 +103,7 @@ export default function AdminSidebar({ admin }: { admin: AdminUserSession }) {
       </div>
 
       {/* Bottom Controls */}
-      <div className="space-y-3 pt-4 border-t border-border">
+      <div className="hidden lg:block space-y-3 pt-4 border-t border-border">
         <ThemeToggle variant="segmented" />
 
         <Link
