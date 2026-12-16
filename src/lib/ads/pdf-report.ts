@@ -1,6 +1,5 @@
-import fs from "fs";
-import path from "path";
 import zlib from "zlib";
+import { ZOOPCARD_LOGO_LOCKUP_PNG_BASE64 } from "./logo-lockup-data";
 
 interface PdfLine {
   text: string;
@@ -32,10 +31,8 @@ function paethPredictor(a: number, b: number, c: number): number {
   return c;
 }
 
-function loadPngAsPdfRgb(filePath: string): EmbeddedRgbImage | null {
+function decodePngAsPdfRgb(buf: Buffer): EmbeddedRgbImage | null {
   try {
-    if (!fs.existsSync(filePath)) return null;
-    const buf = fs.readFileSync(filePath);
     // Check PNG signature
     if (buf.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") {
       return null;
@@ -136,8 +133,9 @@ export function buildSimplePdf(lines: PdfLine[]): Buffer {
   const marginX = 48;
   const bottomY = 52;
 
-  const logoPath = path.join(process.cwd(), "public", "zoopcard-logo-lockup.png");
-  const logo = loadPngAsPdfRgb(logoPath);
+  const logo = decodePngAsPdfRgb(
+    Buffer.from(ZOOPCARD_LOGO_LOCKUP_PNG_BASE64, "base64")
+  );
 
   const logoDrawWidth = 112;
   const logoDrawHeight = logo ? Math.round((logo.height / logo.width) * logoDrawWidth) : 0;
