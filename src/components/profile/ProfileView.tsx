@@ -21,6 +21,7 @@ import {
   LogOut,
 } from "lucide-react";
 import ZoopCard from "@/components/zoop/ZoopCard";
+import SponsoredAdCard from "@/components/ads/SponsoredAdCard";
 import FollowListModal from "@/components/profile/FollowListModal";
 import FollowButton from "@/components/profile/FollowButton";
 import Avatar from "@/components/ui/Avatar";
@@ -664,6 +665,11 @@ export default function ProfileView() {
         )
       ) : displayedZoops.length > 0 ? (
         <div className="divide-y divide-border">
+          {activeTab === "zoops" && (
+            <div className="p-4">
+              <SponsoredAdCard kind="ADRAIL" creatorId={profile.id} compact />
+            </div>
+          )}
           {displayedZoops.map((zoop) => (
             <div key={zoop.id} className="p-4">
               <ZoopCard

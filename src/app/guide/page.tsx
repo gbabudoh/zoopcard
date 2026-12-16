@@ -15,6 +15,9 @@ import {
   Bell,
   Sliders,
   ShieldCheck,
+  Megaphone,
+  Wallet,
+  FileDown,
 } from "lucide-react";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import { CookieSettingsTrigger } from "@/components/legal/CookieConsentBanner";
@@ -32,6 +35,7 @@ const quickLinks = [
   { href: "#card-rails", label: "Card-Rails" },
   { href: "#discover", label: "Explore & Search" },
   { href: "#privacy", label: "Profile & Privacy" },
+  { href: "#ad-ecosystem", label: "Earn with AdRAIL" },
   { href: "/faq", label: "FAQ" },
 ];
 
@@ -301,6 +305,57 @@ export default function UserGuidePage() {
               <strong className="text-text-primary">Privacy &amp; Card Defaults</strong>: Set your default card type and manage notification or cookie preferences in <strong className="text-text-primary">Settings</strong> or via <strong className="text-text-primary">Cookie settings</strong> below.
             </li>
           </ul>
+        </section>
+
+        {/* 6. Earn with Zoopcard (Ad Revenue Ecosystem) */}
+        <section id="ad-ecosystem" className="bg-card border border-border rounded-2xl p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Megaphone className="w-5 h-5 text-accent" />
+              <h2 className="text-lg font-bold text-text-primary">
+                6. Earn with Zoopcard (Ad Revenue Ecosystem)
+              </h2>
+            </div>
+            <Link
+              href="/adrail"
+              className="px-3.5 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-white text-xs font-semibold transition-colors"
+            >
+              Open AdRAIL Dashboard
+            </Link>
+          </div>
+          <p className="text-sm text-text-secondary leading-relaxed">
+            Zoopcard isn&apos;t just a place to post — you can turn your account and Card-Rail
+            conversations into direct income.
+          </p>
+          <div className="grid sm:grid-cols-3 gap-4">
+            <div className="bg-subtle border border-border rounded-xl p-4 space-y-1.5">
+              <p className="text-xs font-bold text-accent uppercase tracking-wider flex items-center gap-1.5">
+                <Megaphone className="w-3.5 h-3.5" /> AdRAIL Creator Ads
+              </p>
+              <p className="text-xs text-muted leading-relaxed">
+                Sell text, image, or video ad placements across your Open, Closed, and Circle
+                rail responses to reach your followers, followings, and contributors.
+              </p>
+            </div>
+            <div className="bg-subtle border border-border rounded-xl p-4 space-y-1.5">
+              <p className="text-xs font-bold text-accent uppercase tracking-wider flex items-center gap-1.5">
+                <Wallet className="w-3.5 h-3.5" /> Automated Splits
+              </p>
+              <p className="text-xs text-muted leading-relaxed">
+                Send clients a payment link via Stripe, Bachs, or Flutterwave. Ads activate on
+                payment — you keep 65% (minus gateway fee) and Zoopcard takes 35% + fee.
+              </p>
+            </div>
+            <div className="bg-subtle border border-border rounded-xl p-4 space-y-1.5">
+              <p className="text-xs font-bold text-accent uppercase tracking-wider flex items-center gap-1.5">
+                <FileDown className="w-3.5 h-3.5" /> Client PDF Reports
+              </p>
+              <p className="text-xs text-muted leading-relaxed">
+                Download a professional PDF analytics report with rates, impressions, clicks,
+                country locations, and day/time breakdowns to send to your advertisers.
+              </p>
+            </div>
+          </div>
         </section>
 
         {/* FAQ */}

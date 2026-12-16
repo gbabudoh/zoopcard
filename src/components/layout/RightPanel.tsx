@@ -7,6 +7,7 @@ import { Search, TrendingUp, CheckCircle2 } from "lucide-react";
 import { CookieSettingsTrigger } from "@/components/legal/CookieConsentBanner";
 import FollowButton from "@/components/profile/FollowButton";
 import Avatar from "@/components/ui/Avatar";
+import SponsoredAdCard from "@/components/ads/SponsoredAdCard";
 
 interface LiveTrend {
   tag: string;
@@ -79,6 +80,11 @@ export default function RightPanel() {
           className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-subtle border border-border text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:bg-card focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
         />
       </form>
+
+      {/* Sponsored AdSLOT */}
+      <div className="mb-4">
+        <SponsoredAdCard kind="ADSLOT" compact />
+      </div>
 
       {/* Trending */}
       <div className="bg-card rounded-2xl border border-border p-4 mb-4">

@@ -14,6 +14,7 @@ import {
   ArrowUpRight,
   Activity,
   Globe,
+  Megaphone,
 } from "lucide-react";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import type { AdminPermission, AdminUserSession } from "@/lib/admin-permissions";
@@ -31,6 +32,7 @@ const navItems: AdminNavItem[] = [
   { href: "/admin/users", label: "Accounts & Users", icon: Users, permission: "MANAGE_USERS" },
   { href: "/admin/moderation", label: "Content Moderation", icon: ShieldAlert, permission: "MODERATE_CONTENT" },
   { href: "/admin/algorithms", label: "Feed Algorithms", icon: Sliders, permission: "CONFIGURE_ALGORITHMS" },
+  { href: "/admin/adslot", label: "AdSLOT Engine", icon: Megaphone, permission: "VIEW_ANALYTICS" },
   { href: "/admin/security", label: "Security & Live Intel", icon: Activity, permission: "MANAGE_SECURITY" },
   { href: "/admin/audit", label: "Audit Logs", icon: ScrollText, permission: "VIEW_AUDIT_LOGS" },
   { href: "/admin/admins", label: "Admin Accounts", icon: KeyRound, permission: "SUPER_ADMIN_ONLY" },

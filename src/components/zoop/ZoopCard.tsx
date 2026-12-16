@@ -32,6 +32,7 @@ import VideoEmbedCard from "@/components/zoop/VideoEmbedCard";
 import EmojiPicker from "@/components/zoop/EmojiPicker";
 import Avatar from "@/components/ui/Avatar";
 import type { CardData, ZoopData } from "@/types";
+import SponsoredAdCard from "@/components/ads/SponsoredAdCard";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -814,6 +815,13 @@ export default function ZoopCard({
           {/* Inline Card-Rail Drawer */}
           {railOpen && (
             <div className="mt-3 pt-3 border-t border-border space-y-3">
+              <SponsoredAdCard
+                kind="ADRAIL"
+                cardType={zoop.cardType}
+                creatorId={zoop.author.id}
+                zoopId={zoop.id}
+                compact
+              />
               {loadingCards ? (
                 <div className="flex items-center gap-2 text-xs text-muted py-1">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

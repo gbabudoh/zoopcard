@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Compass, Loader2, PenSquare } from "lucide-react";
 import ComposeZoop from "@/components/zoop/ComposeZoop";
 import ZoopCard from "@/components/zoop/ZoopCard";
+import SponsoredAdCard from "@/components/ads/SponsoredAdCard";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import type { ZoopData } from "@/types";
 
@@ -16,11 +18,34 @@ const tabs: { id: FeedTab; label: string }[] = [
   { id: "trending", label: "Trending" },
 ];
 
+function normalizeFeedTab(raw: string | null): FeedTab {
+  if (raw === "following" || raw === "trending") return raw;
+  return "for-you";
+}
+
 export default function HomeFeed() {
-  const [activeTab, setActiveTab] = useState<FeedTab>("for-you");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [activeTab, setActiveTab] = useState<FeedTab>(() =>
+    normalizeFeedTab(searchParams.get("tab"))
+  );
   const [zoops, setZoops] = useState<ZoopData[]>([]);
   const [loading, setLoading] = useState(true);
   const [followingCount, setFollowingCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    const urlTab = normalizeFeedTab(searchParams.get("tab"));
+    setActiveTab((prev) => (prev === urlTab ? prev : urlTab));
+  }, [searchParams]);
+
+  function handleTabChange(nextTab: FeedTab) {
+    if (nextTab === activeTab) return;
+    setLoading(true);
+    setActiveTab(nextTab);
+    router.replace(nextTab === "for-you" ? "/" : `/?tab=${nextTab}`, {
+      scroll: false,
+    });
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -44,7 +69,7 @@ export default function HomeFeed() {
 
   const reloadFeed = useCallback(async (tab: FeedTab) => {
     try {
-      const url = tab === "following" ? "/api/zoops?limit=30&tab=following" : "/api/zoops?limit=30";
+      const url = `/api/zoops?limit=30&tab=${tab}`;
       const res = await fetch(url);
       if (!res.ok) return;
       const data = await res.json();
@@ -58,8 +83,7 @@ export default function HomeFeed() {
 
   useEffect(() => {
     let cancelled = false;
-    const url =
-      activeTab === "following" ? "/api/zoops?limit=30&tab=following" : "/api/zoops?limit=30";
+    const url = `/api/zoops?limit=30&tab=${activeTab}`;
 
     function load() {
       fetch(url)
@@ -123,28 +147,37 @@ export default function HomeFeed() {
         </div>
 
         {/* Feed Tabs */}
-        <nav aria-label="Home feed tabs" className="flex items-center px-2 lg:px-4">
+        <div
+          role="tablist"
+          aria-label="Home feed tabs"
+          className="flex items-center px-2 lg:px-4"
+        >
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
-                aria-pressed={isActive}
-                className={`flex-1 py-3 text-sm border-b-2 transition-colors cursor-pointer ${
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => handleTabChange(tab.id)}
+                className={`relative flex-1 min-h-[44px] py-3 text-sm transition-colors cursor-pointer ${
                   isActive
-                    ? "font-bold text-text-primary border-accent"
-                    : "font-medium text-muted border-transparent hover:text-text-primary"
+                    ? "font-bold text-text-primary"
+                    : "font-medium text-muted hover:text-text-primary"
                 }`}
               >
-                {tab.id === "following" && followingCount !== null && followingCount > 0
-                  ? `${tab.label} (${followingCount})`
-                  : tab.label}
+                <span>{tab.label}</span>
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-0.5 rounded-full bg-accent"
+                  />
+                )}
               </button>
             );
           })}
-        </nav>
+        </div>
       </header>
 
       {/* Compose */}
@@ -160,9 +193,17 @@ export default function HomeFeed() {
         </div>
       ) : visibleZoops.length > 0 ? (
         <div className="divide-y divide-border">
-          {visibleZoops.map((zoop) => (
-            <div key={zoop.id} className="p-4">
-              <ZoopCard zoop={zoop} />
+          {visibleZoops.map((zoop, idx) => (
+            <div key={zoop.id}>
+              <div className="p-4">
+                <ZoopCard zoop={zoop} />
+              </div>
+              {activeTab !== "following" &&
+                (idx === 2 || (idx > 2 && (idx - 2) % 7 === 0)) && (
+                  <div className="p-4 border-t border-border">
+                    <SponsoredAdCard kind="ADSLOT" cardType={zoop.cardType} />
+                  </div>
+                )}
             </div>
           ))}
         </div>

@@ -19,6 +19,7 @@ import {
   Compass,
   Settings,
   BookOpen,
+  Megaphone,
   X,
   LogOut,
 } from "lucide-react";
@@ -38,6 +39,7 @@ const navItems = [
   { href: "/bookmarks", label: "Bookmarks", icon: Bookmark },
   { href: "/profile", label: "Profile", icon: User },
   { href: "/views", label: "Profile Views", icon: Eye },
+  { href: "/adrail", label: "AdRAIL", icon: Megaphone },
   { href: "/settings", label: "Settings", icon: Settings },
   { href: "/guide", label: "User Guide", icon: BookOpen },
 ];

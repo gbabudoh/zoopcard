@@ -65,6 +65,8 @@ model User {
   mutesReceived          UserMute[]               @relation("muted")
   blocksInitiated        UserBlock[]              @relation("blocker")
   blocksReceived         UserBlock[]              @relation("blocked")
+  creatorAdCampaigns     AdCampaign[]             @relation("creatorAdCampaigns")
+  payoutAccount          CreatorPayoutAccount?
 
   @@map("users")
 }
@@ -115,6 +117,7 @@ model Zoop {
   bookmarks   Bookmark[]
   approvals   CardApproval[]
   reports     ViolationReport[]
+  adCampaigns AdCampaign[]
 
   @@index([authorId, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
@@ -508,4 +511,175 @@ model ProfileView {
   @@index([profileUserId, createdAt(sort: Desc)])
   @@index([profileUserId, viewerId, createdAt(sort: Desc)])
   @@map("profile_views")
+}
+
+// ─── Ads: AdSLOT (Platform) & AdRAIL (Creator) ──────────────
+
+enum AdKind {
+  ADSLOT
+  ADRAIL
+}
+
+enum AdDurationPreset {
+  ONE_WEEK
+  TWO_WEEKS
+  FOUR_WEEKS
+  CUSTOM
+}
+
+enum AdStatus {
+  DRAFT
+  PENDING_PAYMENT
+  SCHEDULED
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentProvider {
+  STRIPE
+  BACHS
+  FLUTTERWAVE
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum PayoutStatus {
+  HELD
+  READY
+  PROCESSING
+  PAID
+  FAILED
+}
+
+model AdCampaign {
+  id              String           @id @default(cuid())
+  kind            AdKind
+  status          AdStatus         @default(DRAFT)
+
+  creatorId       String?
+  creator         User?            @relation("creatorAdCampaigns", fields: [creatorId], references: [id], onDelete: SetNull)
+
+  zoopId          String?
+  zoop            Zoop?            @relation(fields: [zoopId], references: [id], onDelete: SetNull)
+
+  clientName      String
+  clientEmail     String
+  title           String
+  body            String
+  mediaUrl        String?
+  destinationUrl  String
+  ctaLabel        String           @default("Learn more")
+
+  targetCardTypes CardType[]
+  targetCountries String[]         @default([])
+
+  durationPreset  AdDurationPreset @default(ONE_WEEK)
+  startAt         DateTime?
+  endAt           DateTime?
+
+  reportToken     String           @unique @default(cuid())
+  reportPinHash   String?
+
+  impressionCount Int              @default(0)
+  clickCount      Int              @default(0)
+
+  orders          AdOrder[]
+  metricsHourly   AdMetricHourly[]
+
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([kind, status, startAt, endAt])
+  @@index([creatorId, status])
+  @@map("ad_campaigns")
+}
+
+model AdOrder {
+  id                String          @id @default(cuid())
+  campaignId        String
+  campaign          AdCampaign      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  provider          PaymentProvider
+  status            PaymentStatus   @default(PENDING)
+  currency          String          @default("USD")
+
+  grossAmount       Int
+  gatewayFeeAmount  Int             @default(0)
+  platformFeeAmount Int             @default(0)
+  creatorNetAmount  Int             @default(0)
+
+  providerSessionId String?         @unique
+  providerPaymentId String?
+  paymentLinkUrl    String?
+  paidAt            DateTime?
+
+  payout            CreatorPayout?
+
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([campaignId, status])
+  @@map("ad_orders")
+}
+
+model AdMetricHourly {
+  id          String     @id @default(cuid())
+  campaignId  String
+  campaign    AdCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  bucketHour  DateTime
+  countryCode String     @default("XX")
+  impressions Int        @default(0)
+  clicks      Int        @default(0)
+
+  @@unique([campaignId, bucketHour, countryCode])
+  @@index([campaignId, bucketHour])
+  @@map("ad_metric_hourly")
+}
+
+model CreatorPayoutAccount {
+  id                      String          @id @default(cuid())
+  userId                  String          @unique
+  user                    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  stripeConnectId         String?
+  bachsAccountId          String?
+  flutterwaveSubaccountId String?
+  defaultCurrency         String          @default("USD")
+  onboardingComplete      Boolean         @default(false)
+
+  payouts                 CreatorPayout[]
+
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+
+  @@map("creator_payout_accounts")
+}
+
+model CreatorPayout {
+  id                 String               @id @default(cuid())
+  orderId            String               @unique
+  order              AdOrder              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  payoutAccountId    String
+  payoutAccount      CreatorPayoutAccount @relation(fields: [payoutAccountId], references: [id], onDelete: Cascade)
+
+  amount             Int
+  currency           String
+  provider           PaymentProvider
+  status             PayoutStatus         @default(HELD)
+  providerTransferId String?
+  releasedAt         DateTime?
+
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@index([payoutAccountId, status])
+  @@map("creator_payouts")
 }

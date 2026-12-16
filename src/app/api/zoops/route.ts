@@ -61,11 +61,23 @@ export async function GET(req: Request) {
             ...circleGate,
           };
 
+    const isTrending = tab === "trending";
+    const algo = isTrending
+      ? await prisma.algorithmConfig.findUnique({ where: { id: "default" } })
+      : null;
+
     const zoops = await prisma.zoop.findMany({
-      take: limit + 1,
+      take: isTrending ? Math.max(limit * 3, 60) : limit + 1,
       where,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      orderBy: { createdAt: "desc" },
+      ...(!isTrending && cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      orderBy: isTrending
+        ? [
+            { cardCount: "desc" },
+            { rezoopCount: "desc" },
+            { likeCount: "desc" },
+            { createdAt: "desc" },
+          ]
+        : { createdAt: "desc" },
       include: {
         author: {
           select: {
@@ -86,8 +98,35 @@ export async function GET(req: Request) {
       },
     });
 
-    const hasMore = zoops.length > limit;
-    const page = hasMore ? zoops.slice(0, limit) : zoops;
+    let hasMore = false;
+    let page = zoops;
+    if (isTrending) {
+      const likeW = algo?.likeWeight ?? 1;
+      const rezoopW = algo?.rezoopWeight ?? 2;
+      const cardW = algo?.cardWeight ?? 3;
+      const verifiedBoost = algo?.verifiedBoost ?? 1.2;
+      const halfLife = Math.max(1, algo?.recencyHalfLifeHours ?? 24);
+      const nowMs = Date.now();
+
+      page = [...zoops]
+        .sort((a, b) => {
+          const ageA = Math.max(0, (nowMs - a.createdAt.getTime()) / 3_600_000);
+          const ageB = Math.max(0, (nowMs - b.createdAt.getTime()) / 3_600_000);
+          const engA = 1 + a.likeCount * likeW + a.rezoopCount * rezoopW + a.cardCount * cardW;
+          const engB = 1 + b.likeCount * likeW + b.rezoopCount * rezoopW + b.cardCount * cardW;
+          const scoreA =
+            (engA * (a.author.verified ? verifiedBoost : 1)) /
+            Math.pow(2, ageA / halfLife);
+          const scoreB =
+            (engB * (b.author.verified ? verifiedBoost : 1)) /
+            Math.pow(2, ageB / halfLife);
+          return scoreB - scoreA;
+        })
+        .slice(0, limit);
+    } else {
+      hasMore = zoops.length > limit;
+      page = hasMore ? zoops.slice(0, limit) : zoops;
+    }
     const nextCursor = hasMore ? page[page.length - 1].id : null;
 
     // `media` holds object keys; imgproxy URLs are derived here so signing

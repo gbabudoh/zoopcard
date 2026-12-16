@@ -7,6 +7,7 @@ import {
   X,
   TrendingUp,
   Globe,
+  Lock,
   Users,
   Sparkles,
   CheckCircle2,
@@ -14,10 +15,11 @@ import {
   Loader2,
 } from "lucide-react";
 import ZoopCard from "@/components/zoop/ZoopCard";
+import SponsoredAdCard from "@/components/ads/SponsoredAdCard";
 import FollowButton from "@/components/profile/FollowButton";
 import type { ZoopData } from "@/types";
 
-type ExploreTab = "trending" | "for-you" | "open" | "circles" | "creators";
+type ExploreTab = "trending" | "for-you" | "open" | "closed" | "circle" | "creators";
 
 interface LiveTrend {
   tag: string;
@@ -37,8 +39,9 @@ interface LiveCreator {
 const tabs: { id: ExploreTab; label: string }[] = [
   { id: "trending", label: "Trending" },
   { id: "for-you", label: "For You" },
-  { id: "open", label: "Open Cards" },
-  { id: "circles", label: "Circles" },
+  { id: "open", label: "Open" },
+  { id: "closed", label: "Closed" },
+  { id: "circle", label: "Circle" },
   { id: "creators", label: "Creators" },
 ];
 
@@ -91,8 +94,10 @@ export default function ExploreView() {
 
   const filteredZoops = useMemo(() => {
     return zoops.filter((z) => {
+      if (z.cardType === "DIRECT") return false;
       if (activeTab === "open" && z.cardType !== "OPEN") return false;
-      if (activeTab === "circles" && z.cardType !== "CIRCLE") return false;
+      if (activeTab === "closed" && z.cardType !== "CLOSED") return false;
+      if (activeTab === "circle" && z.cardType !== "CIRCLE") return false;
       if (selectedTag && !z.content.toLowerCase().includes(`#${selectedTag.toLowerCase()}`)) {
         return false;
       }
@@ -273,16 +278,20 @@ export default function ExploreView() {
               <div className="px-4 py-3 border-b border-border flex items-center gap-2">
                 {activeTab === "open" ? (
                   <Globe className="w-4 h-4 text-badge-open-text" />
-                ) : activeTab === "circles" ? (
+                ) : activeTab === "closed" ? (
+                  <Lock className="w-4 h-4 text-badge-closed-text" />
+                ) : activeTab === "circle" ? (
                   <Users className="w-4 h-4 text-badge-circle-text" />
                 ) : (
                   <Sparkles className="w-4 h-4 text-accent" />
                 )}
                 <h2 className="text-sm font-bold text-text-primary">
                   {activeTab === "open"
-                    ? "Open Cards — Anyone can reply"
-                    : activeTab === "circles"
-                    ? "Circle Cards — Community threads"
+                    ? "Open — Anyone can reply"
+                    : activeTab === "closed"
+                    ? "Closed — Approved replies only"
+                    : activeTab === "circle"
+                    ? "Circle — Community threads"
                     : activeTab === "for-you"
                     ? "Picked For You"
                     : "Popular in Explore"}
@@ -291,9 +300,16 @@ export default function ExploreView() {
 
               {filteredZoops.length > 0 ? (
                 <div className="divide-y divide-border">
-                  {filteredZoops.map((zoop) => (
-                    <div key={zoop.id} className="p-4">
-                      <ZoopCard zoop={zoop} />
+                  {filteredZoops.map((zoop, idx) => (
+                    <div key={zoop.id}>
+                      <div className="p-4">
+                        <ZoopCard zoop={zoop} />
+                      </div>
+                      {idx === 1 && (
+                        <div className="p-4 border-t border-border">
+                          <SponsoredAdCard kind="ADSLOT" cardType={zoop.cardType} />
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
