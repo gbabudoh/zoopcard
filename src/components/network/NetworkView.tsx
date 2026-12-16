@@ -192,6 +192,8 @@ export default function NetworkView() {
                       <img
                         src={person.avatar}
                         alt={person.displayName}
+                        width={40}
+                        height={40}
                         className="w-full h-full object-cover"
                       />
                     ) : (

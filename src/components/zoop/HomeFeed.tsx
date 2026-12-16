@@ -122,6 +122,7 @@ export default function HomeFeed() {
 
   return (
     <div className="pb-20 lg:pb-6">
+      <h1 className="sr-only">zoopcard — Social, Safer. Conversations on your terms.</h1>
       {/* Header */}
       <header className="sticky top-0 z-40 bg-card/85 backdrop-blur-md border-b border-border">
         {/* Mobile logo, explore & theme toggle */}

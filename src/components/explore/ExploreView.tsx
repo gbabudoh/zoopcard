@@ -112,6 +112,7 @@ export default function ExploreView() {
 
   return (
     <div className="pb-20 lg:pb-6">
+      <h1 className="sr-only">Explore zoopcard — Trending, Open, Closed, Circle, and Creators</h1>
       {/* Sticky Search & Tabs Header */}
       <header className="sticky top-0 z-40 bg-card/85 backdrop-blur-md border-b border-border">
         <div className="px-4 pt-3 pb-2">

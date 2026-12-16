@@ -403,6 +403,8 @@ export default function ProfileView() {
           <img
             src={profile.coverImage}
             alt="Profile cover"
+            width={1200}
+            height={320}
             className="w-full h-full object-cover"
           />
         ) : (
@@ -623,7 +625,7 @@ export default function ProfileView() {
                   <div className="w-10 h-10 rounded-full bg-cta-dark text-cta-dark-text overflow-hidden flex items-center justify-center font-bold text-sm shrink-0">
                     {u.avatar ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={u.avatar} alt={u.displayName} className="w-full h-full object-cover" />
+                      <img src={u.avatar} alt={u.displayName} width={40} height={40} className="w-full h-full object-cover" />
                     ) : (
                       u.displayName.charAt(0).toUpperCase()
                     )}

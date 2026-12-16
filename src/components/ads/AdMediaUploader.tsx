@@ -156,6 +156,8 @@ export default function AdMediaUploader({
             <img
               src={mediaUrl}
               alt="Ad creative preview"
+              width={640}
+              height={360}
               className="w-full max-h-48 rounded-lg object-cover"
             />
           )}

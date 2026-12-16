@@ -189,7 +189,7 @@ export default function PublicProfileView({ username }: { username: string }) {
       <div className="h-36 sm:h-44 bg-subtle border-b border-border relative overflow-hidden">
         {profile.coverImage ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={profile.coverImage} alt="Profile cover" className="w-full h-full object-cover" />
+          <img src={profile.coverImage} alt="Profile cover" width={1200} height={320} className="w-full h-full object-cover" />
         ) : (
           <div className="absolute inset-0 opacity-40 bg-[radial-gradient(circle_at_20%_30%,var(--accent-tint)_0%,transparent_55%)]" />
         )}

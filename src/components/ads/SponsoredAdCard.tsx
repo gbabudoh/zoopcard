@@ -129,6 +129,8 @@ export default function SponsoredAdCard({
             <img
               src={ad.mediaUrl}
               alt={ad.title}
+              width={640}
+              height={360}
               className="w-full max-h-64 object-cover"
             />
           )}

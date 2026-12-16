@@ -24,6 +24,8 @@ export default function Avatar({ src, name, className = "", alt }: AvatarProps) 
       <img
         src={src}
         alt={alt ?? name}
+        width={48}
+        height={48}
         onError={() => setFailedSrc(src)}
         className={`w-full h-full object-cover ${className}`}
       />

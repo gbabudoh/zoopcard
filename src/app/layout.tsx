@@ -15,12 +15,15 @@ const SITE_URL = (
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  alternates: {
+    canonical: "/",
+  },
   title: {
     default: "zoopcard — Social, Safer. Conversations on your terms.",
     template: "%s — zoopcard",
   },
   description:
-    "zoopcard is a social platform built for intentional conversation. You set the rules before you post — Open, Closed, or Circle — and replies stay in clean card rails. No outrage algorithms.",
+    "zoopcard is a social platform for intentional conversation. Pick Open, Closed, or Circle before posting — replies stay in clean card rails.",
   keywords: [
     "zoopcard",
     "social media",
@@ -36,13 +39,22 @@ export const metadata: Metadata = {
     siteName: "zoopcard",
     title: "zoopcard — Social, Safer. Conversations on your terms.",
     description:
-      "zoopcard is a social platform built for intentional conversation. You set the rules before you post — Open, Closed, or Circle — and replies stay in clean card rails. No outrage algorithms.",
+      "zoopcard is a social platform for intentional conversation. Pick Open, Closed, or Circle before posting — replies stay in clean card rails.",
+    images: [
+      {
+        url: "/icon-512.png",
+        width: 512,
+        height: 512,
+        alt: "zoopcard",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "zoopcard — Social, Safer. Conversations on your terms.",
     description:
-      "zoopcard is a social platform built for intentional conversation. You set the rules before you post — Open, Closed, or Circle — and replies stay in clean card rails. No outrage algorithms.",
+      "zoopcard is a social platform for intentional conversation. Pick Open, Closed, or Circle before posting — replies stay in clean card rails.",
+    images: ["/icon-512.png"],
   },
   robots: {
     index: true,
@@ -65,8 +77,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  userScalable: true,
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#FAF8F5" },

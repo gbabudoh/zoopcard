@@ -356,6 +356,8 @@ export default function SearchView({ initialQuery = "" }: { initialQuery?: strin
                         <img
                           src={person.avatar}
                           alt={person.displayName}
+                          width={40}
+                          height={40}
                           className="w-full h-full object-cover"
                         />
                       ) : (

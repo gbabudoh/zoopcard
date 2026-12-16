@@ -806,6 +806,8 @@ export default function MessagesView() {
                             <img
                               src={person.avatar}
                               alt={person.displayName}
+                              width={36}
+                              height={36}
                               className="w-full h-full object-cover"
                             />
                           ) : (

@@ -143,6 +143,8 @@ export default function ProfileViewsList() {
                         <img
                           src={item.viewer.avatar}
                           alt={item.viewer.displayName}
+                          width={40}
+                          height={40}
                           className="w-full h-full object-cover"
                         />
                       ) : (

@@ -656,6 +656,8 @@ export default function ZoopCard({
                     key={key}
                     src={url}
                     alt=""
+                    width={640}
+                    height={360}
                     loading="lazy"
                     decoding="async"
                     className={
