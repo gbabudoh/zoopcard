@@ -23,15 +23,37 @@ const STRIPE_COUNTRIES: Record<string, string> = {
   BE: "EUR",
   AT: "EUR",
   PT: "EUR",
+  FI: "EUR",
+  LU: "EUR",
+  GR: "EUR",
+  MT: "EUR",
+  CY: "EUR",
+  SK: "EUR",
+  SI: "EUR",
+  EE: "EUR",
+  LV: "EUR",
+  LT: "EUR",
+  HR: "EUR",
   SE: "SEK",
   NO: "NOK",
   DK: "DKK",
   CH: "CHF",
+  PL: "PLN",
+  CZ: "CZK",
+  RO: "RON",
+  HU: "HUF",
+  BG: "BGN",
   SG: "SGD",
   JP: "JPY",
+  HK: "HKD",
+  AE: "AED",
+  BR: "BRL",
+  MX: "MXN",
+  MY: "MYR",
+  TH: "THB",
 };
 
-const AFRICA_CURRENCIES: Record<string, string> = {
+const FLUTTERWAVE_COUNTRIES: Record<string, string> = {
   NG: "NGN",
   GH: "GHS",
   KE: "KES",
@@ -40,28 +62,34 @@ const AFRICA_CURRENCIES: Record<string, string> = {
   ZM: "ZMW",
   TZ: "TZS",
   RW: "RWF",
+  CI: "XOF",
+  SN: "XOF",
+  CM: "XAF",
+  EG: "EGP",
 };
 
 export function getRegionPayoutConfig(rawCountry?: string | null): RegionPayoutConfig {
   const countryCode = (rawCountry || "US").trim().toUpperCase().slice(0, 2);
 
   if (STRIPE_COUNTRIES[countryCode]) {
+    const currency = STRIPE_COUNTRIES[countryCode];
     return {
       countryCode,
-      currency: STRIPE_COUNTRIES[countryCode],
+      currency,
       recommendedProvider: "STRIPE",
       supportedProviders: ["STRIPE", "BACHS"],
-      reason: `Stripe Connect Express is recommended for ${countryCode} (${STRIPE_COUNTRIES[countryCode]} bank payouts), with Bachs available for global/multi-currency.`,
+      reason: `Bank payouts via Stripe (${currency}) or global multi-currency payouts via Bachs are available for ${countryCode}.`,
     };
   }
 
-  if (AFRICA_CURRENCIES[countryCode]) {
+  if (FLUTTERWAVE_COUNTRIES[countryCode]) {
+    const currency = FLUTTERWAVE_COUNTRIES[countryCode];
     return {
       countryCode,
-      currency: AFRICA_CURRENCIES[countryCode],
-      recommendedProvider: "BACHS",
-      supportedProviders: ["BACHS", "FLUTTERWAVE"],
-      reason: `Bachs and Flutterwave are recommended for ${countryCode} (${AFRICA_CURRENCIES[countryCode]} local bank, mobile money, and global payouts).`,
+      currency,
+      recommendedProvider: "FLUTTERWAVE",
+      supportedProviders: ["FLUTTERWAVE", "BACHS"],
+      reason: `Local bank payouts (${currency}) and Bachs (bank, mobile money, or multi-currency) are available for ${countryCode}.`,
     };
   }
 
@@ -69,7 +97,7 @@ export function getRegionPayoutConfig(rawCountry?: string | null): RegionPayoutC
     countryCode,
     currency: "USD",
     recommendedProvider: "BACHS",
-    supportedProviders: ["BACHS", "FLUTTERWAVE", "STRIPE"],
-    reason: `Bachs is recommended for ${countryCode} with multi-currency and global payout support.`,
+    supportedProviders: ["BACHS"],
+    reason: `Global multi-currency payouts via Bachs (USD, bank, or stablecoins) are available for ${countryCode}.`,
   };
 }
