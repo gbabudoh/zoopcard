@@ -17,6 +17,7 @@ import {
 import ZoopCard from "@/components/zoop/ZoopCard";
 import SponsoredAdCard from "@/components/ads/SponsoredAdCard";
 import FollowButton from "@/components/profile/FollowButton";
+import Avatar from "@/components/ui/Avatar";
 import type { ZoopData } from "@/types";
 
 type ExploreTab = "trending" | "for-you" | "open" | "closed" | "circle" | "creators";
@@ -30,6 +31,7 @@ interface LiveCreator {
   id: string;
   displayName: string;
   username: string;
+  avatar?: string | null;
   bio: string | null;
   followersCount: number;
   verified: boolean;
@@ -229,9 +231,12 @@ export default function ExploreView() {
                     key={creator.id}
                     className="p-4 flex items-start gap-3 hover:bg-subtle/50 transition-colors"
                   >
-                    <div className="w-11 h-11 rounded-full bg-subtle border border-border flex items-center justify-center text-text-primary font-bold text-sm flex-shrink-0">
-                      {creator.displayName.charAt(0).toUpperCase()}
-                    </div>
+                    <Link
+                      href={`/u/${creator.username}`}
+                      className="w-11 h-11 rounded-full bg-subtle border border-border overflow-hidden flex items-center justify-center text-text-primary font-bold text-sm flex-shrink-0"
+                    >
+                      <Avatar src={creator.avatar} name={creator.displayName} />
+                    </Link>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
                         <Link href={`/u/${creator.username}`} className="min-w-0">
