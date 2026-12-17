@@ -13,6 +13,7 @@ import {
   CheckCheck,
   Check,
   X,
+  ArrowLeft,
   Loader2,
   Trash2,
 } from "lucide-react";
@@ -266,6 +267,13 @@ export default function NotificationsView() {
       <header className="sticky top-0 z-40 bg-card/85 backdrop-blur-md border-b border-border">
         <div className="px-4 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
+            <Link
+              href="/"
+              aria-label="Back to home"
+              className="p-2 -ml-2 rounded-full text-text-primary hover:bg-subtle transition-colors lg:hidden"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
             <h1 className="text-lg font-bold tracking-tight text-text-primary">Notifications</h1>
             {unreadCount > 0 && (
               <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-accent-tint text-accent">

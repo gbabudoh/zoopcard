@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Loader2, Search, UserCheck, Users, X } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Loader2, Search, UserCheck, Users, X } from "lucide-react";
 import FollowButton from "@/components/profile/FollowButton";
 
 type NetworkTab = "followers" | "following" | "mutuals" | "discover";
@@ -109,6 +109,13 @@ export default function NetworkView() {
       <header className="sticky top-0 z-40 bg-card/85 backdrop-blur-md border-b border-border">
         <div className="px-4 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
+            <Link
+              href="/"
+              aria-label="Back to home"
+              className="p-2 -ml-2 rounded-full text-text-primary hover:bg-subtle transition-colors lg:hidden"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
             <Users className="w-5 h-5 text-accent" />
             <h1 className="text-lg font-bold tracking-tight text-text-primary">Network</h1>
           </div>

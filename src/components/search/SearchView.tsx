@@ -9,6 +9,7 @@ import {
   Clock,
   CheckCircle2,
   SlidersHorizontal,
+  ArrowLeft,
   Loader2,
 } from "lucide-react";
 import ZoopCard from "@/components/zoop/ZoopCard";
@@ -191,9 +192,16 @@ export default function SearchView({ initialQuery = "" }: { initialQuery?: strin
             e.preventDefault();
             commitSearch(query);
           }}
-          className="px-4 pt-3 pb-2"
+          className="px-4 pt-3 pb-2 flex items-center gap-2"
         >
-          <div className="relative">
+          <Link
+            href="/"
+            aria-label="Back to home"
+            className="p-2 -ml-2 rounded-full text-text-primary hover:bg-subtle transition-colors lg:hidden"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div className="relative flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
             <input
               type="search"
