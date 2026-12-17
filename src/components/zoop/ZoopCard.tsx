@@ -498,26 +498,30 @@ export default function ZoopCard({
         {/* Content */}
         <div className="flex-1 min-w-0">
           {/* Header */}
-          <div className="flex items-center justify-between mb-1">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Link
-                href={`/u/${zoop.author.username}`}
-                className="font-bold text-sm truncate hover:underline cursor-pointer"
-              >
-                {zoop.author.displayName}
-              </Link>
-              {zoop.author.verified && (
-                <svg className="w-4 h-4 text-accent flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              )}
-              <span className="text-muted text-sm truncate">@{zoop.author.username}</span>
-              <span className="text-muted text-sm">·</span>
-              <span className="text-muted text-sm flex-shrink-0">
-                <RelativeTime dateStr={zoop.createdAt} />
-              </span>
+          <div className="flex items-start justify-between gap-2 mb-1">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
+              <div className="inline-flex items-center gap-1 min-w-0">
+                <Link
+                  href={`/u/${zoop.author.username}`}
+                  className="font-bold text-sm hover:underline cursor-pointer break-words"
+                >
+                  {zoop.author.displayName}
+                </Link>
+                {zoop.author.verified && (
+                  <svg className="w-4 h-4 text-accent flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                )}
+              </div>
+              <div className="inline-flex items-center gap-1.5 text-muted text-xs sm:text-sm min-w-0">
+                <span className="break-all">@{zoop.author.username}</span>
+                <span>·</span>
+                <span className="flex-shrink-0">
+                  <RelativeTime dateStr={zoop.createdAt} />
+                </span>
+              </div>
             </div>
-            <div className="flex items-center gap-2 relative">
+            <div className="flex items-center gap-1.5 sm:gap-2 relative shrink-0">
               <CardTypeBadge type={zoop.cardType} />
               <button
                 type="button"
