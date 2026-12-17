@@ -197,8 +197,8 @@ export default function PublicProfileView({ username }: { username: string }) {
 
       {/* Info */}
       <div className="px-4 pb-4 border-b border-border">
-        <div className="flex items-end justify-between gap-3 -mt-12 mb-3 relative z-10">
-          <div className="relative w-24 h-24 shrink-0 aspect-square">
+        <div className="flex flex-col items-start sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 mb-3 relative z-10">
+          <div className="relative w-24 h-24 -mt-15 shrink-0 aspect-square">
             <div className="w-full h-full rounded-full p-1 bg-card ring-1 ring-border shadow-sm">
               <div className="w-full h-full rounded-full bg-cta-dark text-cta-dark-text overflow-hidden ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-2xl font-bold">
                 <Avatar src={profile.avatar} name={profile.displayName} />
@@ -213,7 +213,7 @@ export default function PublicProfileView({ username }: { username: string }) {
             )}
           </div>
 
-          <div className="pb-1 flex items-center gap-2">
+          <div className="w-full sm:w-auto pb-1 flex items-center justify-end gap-2">
             {profile.isSelf ? (
               <Link
                 href="/profile"
@@ -222,32 +222,34 @@ export default function PublicProfileView({ username }: { username: string }) {
                 Edit profile
               </Link>
             ) : (
-              <div className="flex flex-wrap items-center justify-end gap-2">
+              <div className="w-full sm:w-auto flex flex-nowrap items-center justify-end gap-1.5 overflow-x-auto no-scrollbar">
                 {!profile.isBlocked && !profile.blockedByOther && (
                   <>
                     <Link
                       href={`/messages?with=${encodeURIComponent(profile.id)}`}
                       aria-label={`Message ${profile.displayName}`}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-subtle border border-border text-text-primary hover:border-accent hover:text-accent transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 bg-subtle border border-border text-text-primary hover:border-accent hover:text-accent transition-colors"
                     >
                       <Mail className="w-3.5 h-3.5" />
                       Message
                     </Link>
-                    <FollowButton
-                      userId={profile.id}
-                      initialFollowing={profile.isFollowing}
-                      onToggle={(next) =>
-                        setProfile((prev) =>
-                          prev
-                            ? {
-                                ...prev,
-                                isFollowing: next,
-                                followers: Math.max(0, prev.followers + (next ? 1 : -1)),
-                              }
-                            : prev
-                        )
-                      }
-                    />
+                    <div className="shrink-0">
+                      <FollowButton
+                        userId={profile.id}
+                        initialFollowing={profile.isFollowing}
+                        onToggle={(next) =>
+                          setProfile((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  isFollowing: next,
+                                  followers: Math.max(0, prev.followers + (next ? 1 : -1)),
+                                }
+                              : prev
+                          )
+                        }
+                      />
+                    </div>
                   </>
                 )}
                 <button
@@ -255,7 +257,7 @@ export default function PublicProfileView({ username }: { username: string }) {
                   disabled={safetyBusy !== null}
                   onClick={() => void handleToggleMute()}
                   title={profile.isMuted ? "Unmute user" : "Mute user"}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-subtle border border-border text-text-primary hover:border-text-muted/50 transition-colors cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 bg-subtle border border-border text-text-primary hover:border-text-muted/50 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {profile.isMuted ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
                   {profile.isMuted ? "Unmute" : "Mute"}
@@ -265,7 +267,7 @@ export default function PublicProfileView({ username }: { username: string }) {
                   disabled={safetyBusy !== null}
                   onClick={() => void handleToggleBlock()}
                   title={profile.isBlocked ? "Unblock user" : "Block user"}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                  className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-50 ${
                     profile.isBlocked
                       ? "bg-badge-closed-bg text-badge-closed-text"
                       : "bg-subtle border border-border text-badge-closed-text hover:bg-badge-closed-bg/50"
