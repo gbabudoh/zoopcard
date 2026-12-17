@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getRegionPayoutConfig } from "@/lib/payments/regions";
 
-export async function GET() {
+export async function GET(req: Request) {
   const session = await auth();
   const userId = (session?.user as { id?: string } | undefined)?.id;
   if (!userId) {
@@ -10,17 +11,30 @@ export async function GET() {
   }
 
   try {
-    const account = await prisma.creatorPayoutAccount.findUnique({
-      where: { userId },
-      include: {
-        payouts: {
-          orderBy: { createdAt: "desc" },
-          take: 20,
+    const [account, user] = await Promise.all([
+      prisma.creatorPayoutAccount.findUnique({
+        where: { userId },
+        include: {
+          payouts: {
+            orderBy: { createdAt: "desc" },
+            take: 20,
+          },
         },
-      },
-    });
+      }),
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { countryCode: true },
+      }),
+    ]);
 
-    return NextResponse.json({ account });
+    const headerCountry =
+      req.headers.get("x-vercel-ip-country") ||
+      req.headers.get("cf-ipcountry") ||
+      req.headers.get("x-country-code");
+    const detectedCountry = user?.countryCode || headerCountry || "US";
+    const recommendation = getRegionPayoutConfig(detectedCountry);
+
+    return NextResponse.json({ account, recommendation });
   } catch (error) {
     console.error("AdRAIL payout-account GET error:", error);
     return NextResponse.json(

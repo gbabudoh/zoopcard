@@ -47,7 +47,19 @@ export default function AdRailDashboard() {
   const [notice, setNotice] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Payout account
+  // Payout account & location-based onboarding
+  const [countryCode, setCountryCode] = useState("US");
+  const [regionReason, setRegionReason] = useState("");
+  const [recommendedProvider, setRecommendedProvider] = useState<
+    "STRIPE" | "BACHS" | "FLUTTERWAVE"
+  >("STRIPE");
+  const [showAdvancedPayouts, setShowAdvancedPayouts] = useState(false);
+  const [connectingStripe, setConnectingStripe] = useState(false);
+  const [bankCode, setBankCode] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [businessName, setBusinessName] = useState("");
+  const [savingLocalBank, setSavingLocalBank] = useState(false);
+
   const [stripeConnectId, setStripeConnectId] = useState("");
   const [bachsAccountId, setBachsAccountId] = useState("");
   const [flutterwaveSubaccountId, setFlutterwaveSubaccountId] = useState("");
@@ -102,6 +114,15 @@ export default function AdRailDashboard() {
       if (!campRes.ok) throw new Error(campData.error || `HTTP ${campRes.status} loading campaigns`);
       setCampaigns(campData.campaigns || []);
 
+      if (payData.recommendation) {
+        setCountryCode(payData.recommendation.countryCode || "US");
+        setRegionReason(payData.recommendation.reason || "");
+        setRecommendedProvider(payData.recommendation.recommendedProvider || "STRIPE");
+        if (!payData.account?.defaultCurrency && payData.recommendation.currency) {
+          setDefaultCurrency(payData.recommendation.currency);
+        }
+      }
+
       if (payData.account) {
         setStripeConnectId(payData.account.stripeConnectId || "");
         setBachsAccountId(payData.account.bachsAccountId || "");
@@ -118,6 +139,58 @@ export default function AdRailDashboard() {
   useEffect(() => {
     loadAll();
   }, []);
+
+  async function handleConnectStripe() {
+    setConnectingStripe(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/adrail/payout-account/onboard-stripe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ countryCode }),
+      });
+      const data = await readJsonSafe(res);
+      if (!res.ok) throw new Error(data.error || "Failed to start Stripe Connect onboarding");
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Stripe Connect error");
+    } finally {
+      setConnectingStripe(false);
+    }
+  }
+
+  async function handleOnboardFlutterwaveBank(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingLocalBank(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/adrail/payout-account/onboard-local", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: "FLUTTERWAVE",
+          countryCode,
+          bankCode,
+          accountNumber,
+          businessName,
+        }),
+      });
+      const data = await readJsonSafe(res);
+      if (!res.ok) throw new Error(data.error || "Failed to connect bank account");
+      setNotice("Bank payout account connected via Flutterwave!");
+      setBankCode("");
+      setAccountNumber("");
+      await loadAll();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Bank setup failed");
+    } finally {
+      setSavingLocalBank(false);
+    }
+  }
 
   async function handleSavePayout(e: React.FormEvent) {
     e.preventDefault();
@@ -283,51 +356,205 @@ export default function AdRailDashboard() {
           </div>
         </div>
 
-        {/* Payout Account Setup */}
-        <form
-          onSubmit={handleSavePayout}
-          className="bg-card border border-border rounded-2xl p-5 space-y-4"
-        >
-          <h2 className="text-base font-semibold text-text-primary flex items-center gap-2">
-            <Wallet className="w-4 h-4 text-accent" />
-            Payout Accounts (Stripe Connect / Bachs / Flutterwave)
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <input
-              placeholder="Stripe Connect ID (acct_...)"
-              value={stripeConnectId}
-              onChange={(e) => setStripeConnectId(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-subtle border border-border text-xs text-text-primary"
-            />
-            <input
-              placeholder="Bachs Account ID (acct_...)"
-              value={bachsAccountId}
-              onChange={(e) => setBachsAccountId(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-subtle border border-border text-xs text-text-primary"
-            />
-            <input
-              placeholder="Flutterwave Subaccount ID"
-              value={flutterwaveSubaccountId}
-              onChange={(e) => setFlutterwaveSubaccountId(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-subtle border border-border text-xs text-text-primary"
-            />
-            <div className="flex gap-2">
-              <input
-                placeholder="Currency"
-                value={defaultCurrency}
-                onChange={(e) => setDefaultCurrency(e.target.value.toUpperCase())}
-                className="w-20 px-3 py-2 rounded-xl bg-subtle border border-border text-xs text-text-primary"
-              />
-              <button
-                disabled={savingPayout}
-                type="submit"
-                className="flex-1 px-3 py-2 rounded-xl bg-subtle border border-border text-xs font-semibold text-text-primary hover:border-accent"
+        {/* Location-Based Payout Account Setup */}
+        <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-text-primary flex items-center gap-2">
+                <Wallet className="w-4 h-4 text-accent" />
+                Payout Setup ({countryCode} · {defaultCurrency})
+              </h2>
+              <p className="text-xs text-muted mt-0.5">
+                {regionReason ||
+                  "Select your country to connect the best payout method for your location."}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-muted">Country:</label>
+              <select
+                value={countryCode}
+                onChange={(e) => setCountryCode(e.target.value)}
+                className="px-2.5 py-1.5 rounded-xl bg-subtle border border-border text-xs font-semibold text-text-primary"
               >
-                {savingPayout ? "Saving..." : "Save Payouts"}
-              </button>
+                <option value="US">United States (US)</option>
+                <option value="GB">United Kingdom (GB)</option>
+                <option value="CA">Canada (CA)</option>
+                <option value="AU">Australia (AU)</option>
+                <option value="DE">Germany (DE)</option>
+                <option value="FR">France (FR)</option>
+                <option value="NG">Nigeria (NG)</option>
+                <option value="GH">Ghana (GH)</option>
+                <option value="KE">Kenya (KE)</option>
+                <option value="ZA">South Africa (ZA)</option>
+                <option value="UG">Uganda (UG)</option>
+                <option value="ZM">Zambia (ZM)</option>
+              </select>
             </div>
           </div>
-        </form>
+
+          {/* Connected Status Pills */}
+          <div className="flex flex-wrap gap-2 text-xs">
+            <span
+              className={`px-2.5 py-1 rounded-full border font-semibold ${
+                stripeConnectId
+                  ? "bg-green-500/10 border-green-500/30 text-green-600"
+                  : "bg-subtle border-border text-muted"
+              }`}
+            >
+              Stripe: {stripeConnectId ? "Connected" : "Not connected"}
+            </span>
+            <span
+              className={`px-2.5 py-1 rounded-full border font-semibold ${
+                bachsAccountId
+                  ? "bg-green-500/10 border-green-500/30 text-green-600"
+                  : "bg-subtle border-border text-muted"
+              }`}
+            >
+              Bachs: {bachsAccountId ? "Connected" : "Not connected"}
+            </span>
+            <span
+              className={`px-2.5 py-1 rounded-full border font-semibold ${
+                flutterwaveSubaccountId
+                  ? "bg-green-500/10 border-green-500/30 text-green-600"
+                  : "bg-subtle border-border text-muted"
+              }`}
+            >
+              Flutterwave: {flutterwaveSubaccountId ? "Connected" : "Not connected"}
+            </span>
+          </div>
+
+          {/* Recommended Onboarding Actions */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Stripe Connect Express (US / UK / EU / CA / AU) */}
+            <div className="p-4 rounded-xl bg-subtle border border-border space-y-2.5">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-text-primary">
+                  Stripe Bank Payouts (US / UK / EU / CA / AU)
+                </p>
+                {recommendedProvider === "STRIPE" && (
+                  <span className="px-2 py-0.5 rounded-full bg-accent-tint text-accent text-[10px] font-bold">
+                    Recommended
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-muted">
+                Connect your bank account securely via Stripe Express to receive automatic 65% payouts.
+              </p>
+              <button
+                type="button"
+                disabled={connectingStripe}
+                onClick={handleConnectStripe}
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-accent text-white text-xs font-semibold hover:opacity-95 disabled:opacity-50"
+              >
+                {connectingStripe
+                  ? "Redirecting to Stripe..."
+                  : stripeConnectId
+                    ? "Manage Stripe Payout Account"
+                    : "Connect Bank with Stripe"}
+              </button>
+            </div>
+
+            {/* Local Bank (Africa / Emerging Markets via Flutterwave) */}
+            <form
+              onSubmit={handleOnboardFlutterwaveBank}
+              className="p-4 rounded-xl bg-subtle border border-border space-y-2"
+            >
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-text-primary">
+                  Local Bank Payouts (NG / GH / KE / ZA)
+                </p>
+                {recommendedProvider !== "STRIPE" && (
+                  <span className="px-2 py-0.5 rounded-full bg-accent-tint text-accent text-[10px] font-bold">
+                    Recommended
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  required
+                  placeholder="Bank Code (e.g. 044)"
+                  value={bankCode}
+                  onChange={(e) => setBankCode(e.target.value)}
+                  className="px-2.5 py-2 rounded-lg bg-card border border-border text-xs text-text-primary"
+                />
+                <input
+                  required
+                  placeholder="Account Number"
+                  value={accountNumber}
+                  onChange={(e) => setAccountNumber(e.target.value)}
+                  className="px-2.5 py-2 rounded-lg bg-card border border-border text-xs text-text-primary"
+                />
+                <input
+                  placeholder="Account / Business Name"
+                  value={businessName}
+                  onChange={(e) => setBusinessName(e.target.value)}
+                  className="px-2.5 py-2 rounded-lg bg-card border border-border text-xs text-text-primary"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={savingLocalBank}
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-card border border-border text-xs font-semibold text-text-primary hover:border-accent disabled:opacity-50"
+              >
+                {savingLocalBank ? "Connecting Bank..." : "Connect Local Bank (Flutterwave)"}
+              </button>
+            </form>
+          </div>
+
+          {/* Toggle Manual / Advanced IDs */}
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowAdvancedPayouts((v) => !v)}
+              className="text-xs font-semibold text-accent hover:underline"
+            >
+              {showAdvancedPayouts
+                ? "Hide Manual / Bachs Account IDs"
+                : "Advanced: Enter Bachs / Stripe / Flutterwave IDs manually"}
+            </button>
+
+            {showAdvancedPayouts && (
+              <form
+                onSubmit={handleSavePayout}
+                className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3"
+              >
+                <input
+                  placeholder="Stripe Connect ID (acct_...)"
+                  value={stripeConnectId}
+                  onChange={(e) => setStripeConnectId(e.target.value)}
+                  className="px-3 py-2 rounded-xl bg-subtle border border-border text-xs text-text-primary"
+                />
+                <input
+                  placeholder="Bachs Account ID (acct_...)"
+                  value={bachsAccountId}
+                  onChange={(e) => setBachsAccountId(e.target.value)}
+                  className="px-3 py-2 rounded-xl bg-subtle border border-border text-xs text-text-primary"
+                />
+                <input
+                  placeholder="Flutterwave Subaccount ID"
+                  value={flutterwaveSubaccountId}
+                  onChange={(e) => setFlutterwaveSubaccountId(e.target.value)}
+                  className="px-3 py-2 rounded-xl bg-subtle border border-border text-xs text-text-primary"
+                />
+                <div className="flex gap-2">
+                  <input
+                    placeholder="Currency"
+                    value={defaultCurrency}
+                    onChange={(e) => setDefaultCurrency(e.target.value.toUpperCase())}
+                    className="w-20 px-3 py-2 rounded-xl bg-subtle border border-border text-xs text-text-primary"
+                  />
+                  <button
+                    disabled={savingPayout}
+                    type="submit"
+                    className="flex-1 px-3 py-2 rounded-xl bg-subtle border border-border text-xs font-semibold text-text-primary hover:border-accent"
+                  >
+                    {savingPayout ? "Saving..." : "Save IDs"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
 
         {/* Create Campaign Form */}
         {showForm && (
